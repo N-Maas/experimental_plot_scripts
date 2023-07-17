@@ -1,9 +1,12 @@
+#!/usr/bin/env Rscript
+# coding: utf8
+
 library(purrr)
 library(ggplot2)
 library(scales)
 library(RSQLite)
 library(DBI)
-library(dbConnect)
+# library(dbConnect)
 library(sqldf)
 library(data.table)
 library(plyr)
@@ -18,7 +21,7 @@ library(fpCompare)
 library(doParallel)
 library(doMPI)
 library(doSNOW)
-library(anchors)
+# library(anchors)
 library(reshape)
 library(pracma)
 library(varhandle)
@@ -143,7 +146,7 @@ aggreg_data <- function(data, timelimit, epsilon, seeds = 10, aggreg = csv_aggre
     mutate(cut = ifelse(timeout == TRUE, NA, cut)) %>% 
     mutate(km1 = ifelse(timeout == TRUE, NA, km1)) %>% 
     mutate(imbalance = ifelse(timeout == TRUE, 1.0, imbalance)) %>% 
-    mutate(totalPartitionTime = ifelse(timeout == TRUE, timelimit, totalPartitionTime)) 
+    mutate(totalPartitionTime = ifelse(timeout == TRUE, NA, totalPartitionTime)) 
   # Invalidate and modify all results of timeout instances
   if ( !"failed" %in% colnames(data) ) {
     data$failed <- "no"
@@ -151,7 +154,7 @@ aggreg_data <- function(data, timelimit, epsilon, seeds = 10, aggreg = csv_aggre
   data <- data %>% mutate(failed = ifelse(failed == "yes", TRUE, FALSE)) %>% 
     mutate(cut = ifelse(failed == TRUE, NA, cut)) %>% 
     mutate(km1 = ifelse(failed == TRUE, NA, km1)) %>% 
-    mutate(totalPartitionTime = ifelse(failed == TRUE, timelimit, totalPartitionTime))
+    mutate(totalPartitionTime = ifelse(failed == TRUE, NA, totalPartitionTime))
   if ( !"num_threads" %in% colnames(data) ) {
     data$num_threads <- 1
   }

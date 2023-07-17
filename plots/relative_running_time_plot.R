@@ -53,14 +53,14 @@ relative_running_time_plot <- function(dataframes,
   trans <- ""
   if ( use_log10  ) {
     start_y_tick <- floor(log10(min_ratio))
-    end_y_tick <- ceil(log10(max_ratio))
+    end_y_tick <- floor(log10(max_ratio))
     min_ratio <- 10^start_y_tick
     max_ratio <- 10^end_y_tick
     base <- 10
     trans <- "log10"
   } else {
     start_y_tick <- floor(log2(min_ratio))
-    end_y_tick <- ceil(log2(max_ratio))
+    end_y_tick <- floor(log2(max_ratio))
     min_ratio <- 2^start_y_tick
     max_ratio <- 2^end_y_tick
     base <- 2
