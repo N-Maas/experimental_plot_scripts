@@ -1,0 +1,35 @@
+#!/usr/bin/env Rscript
+# coding: utf8
+
+install.packages(c(
+'purrr', 'ggplot2', 'scales', 'RSQLite'
+, 'DBI'
+# , 'dbConnect'
+, 'sqldf'
+, 'data.table'
+, 'plyr'
+, 'dplyr'
+, 'dtplyr'
+, 'grid'
+, 'magrittr'
+, 'RColorBrewer'
+, 'ggpubr'
+, 'stringr'
+, 'fpCompare'
+, 'doParallel'
+, 'doMPI'
+, 'doSNOW'
+# , 'anchors'
+, 'reshape'
+, 'pracma'
+, 'varhandle'
+, 'stringi'
+, 'ggpubr'
+, 'gridExtra'
+, 'cowplot'
+, 'tikzDevice'
+, 'hash'
+, 'psych'
+, 'zoo'
+)
+)
