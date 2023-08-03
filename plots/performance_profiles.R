@@ -275,8 +275,9 @@ computePerformanceProfile = function(dataframes,
   infeasible_value = max(worst_ratio,100) + 1
   timeout_value = max(worst_ratio,100) + 2
   for(i in 1:length(dataframes)) {
-    dataframes[[i]] = dataframes[[i]] %>% mutate(ratio = ifelse(timeout == TRUE, timeout_value, ratio))
-    dataframes[[i]] = dataframes[[i]] %>% mutate(ratio = ifelse(infeasible == TRUE, infeasible_value, ratio))
+    dataframes[[i]] = dataframes[[i]] %>% mutate(ratio = ifelse(timeout == TRUE & !is.na(timeout), timeout_value, ratio)) %>%
+                                          mutate(ratio = ifelse(infeasible == TRUE & !is.na(infeasible), infeasible_value, ratio)) %>%
+                                          mutate(ratio = ifelse(failed == TRUE & !is.na(failed), infeasible_value, ratio))
   }
   
   # The result
