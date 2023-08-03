@@ -43,6 +43,7 @@ source("plots/tradeoff_plot.R")
 source("plots/pareto_plot.R")
 source("plots/effectiveness_tests.R")
 source("plots/running_time_shares.R")
+source("plots/percentage_of_best.R")
 
 
 csv_aggreg = function(df) data.frame(min_km1 = min(df$km1, na.rm=TRUE),
