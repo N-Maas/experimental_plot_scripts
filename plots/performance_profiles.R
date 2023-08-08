@@ -16,7 +16,8 @@ performance_plot <- function(dataframes,
                             small_legend = F,
                             small_ticks = F,
                             latex_export = F,
-                            small_size = F) {
+                            small_size = F,
+                            sparse_ticks = F) {
   
   # Compute Performance Profile Plots
   worst_ratio <- computeWorstRatioForAllFiltered(dataframes, objective = objective, effectivenes_test = effectivenes_test)
@@ -35,7 +36,8 @@ performance_plot <- function(dataframes,
                                               small_legend = small_legend,
                                               small_ticks = small_ticks,
                                               latex_export = latex_export,
-                                              small_size = small_size) 
+                                              small_size = small_size,
+                                              sparse_ticks = sparse_ticks) 
   return(plot_km1_quality)
 }
 
@@ -77,7 +79,8 @@ performanceProfilePlot = function(profile_plots,
                                   small_legend = F,
                                   small_ticks = F,
                                   latex_export = F,
-                                  small_size=F) {
+                                  small_size = F,
+                                  sparse_ticks = F) {
   if ( ( show_infeasible_tick | show_timeout_tick ) & length(widths) < 4  ) {
     widths <- c(widths,1)
   }
@@ -91,10 +94,10 @@ performanceProfilePlot = function(profile_plots,
     } 
   }
   
-  if( small_size ) {
-    y_breaks = c(0.01,0.2,0.4,0.6,0.8,1.0)
+  if( small_size | sparse_ticks ) {
+    y_breaks = c(0.0,0.2,0.4,0.6,0.8,1.0)
   } else {
-    y_breaks = c(0.01,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0)
+    y_breaks = c(0.0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0)
   }
   x_breaks = c(1.0,1.05,1.1,1.5,2)
   x_labels = c(1.0,1.05,1.1,1.5,2)
