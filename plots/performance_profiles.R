@@ -355,11 +355,11 @@ computePerformanceProfile = function(dataframes,
   result = rbind(df, result)
   
   # have the ones only once
-  ones = result[result$rho %==% 1.0,]
+  ones = result[result$rho %==% 1.0 & result$tau > 1.001,]
   ones = ones[with(ones, order(tau)), ]
   ones = ones[!duplicated(ones[c("algorithm","rho")]),]
   
-  result = result[result$rho %!=% 1.0,]
+  result = result[result$rho %!=% 1.0 | result$tau %<=% 1.001,]
   result = rbind(result, ones)
   return(result)
 } 
