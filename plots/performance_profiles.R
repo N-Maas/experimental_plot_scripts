@@ -2,7 +2,7 @@ lam_trans = function() trans_new('lam',
                                  transform = function(x) -1 * x ^ -0.25,
                                  inverse = function(x) 1/(x^4)) 
 
-performace_plot <- function(dataframes, 
+performance_plot <- function(dataframes, 
                             objective = "avg_km1", 
                             effectivenes_test = F, 
                             hide_y_axis_title = F,
@@ -39,7 +39,7 @@ performace_plot <- function(dataframes,
   return(plot_km1_quality)
 }
 
-performace_plot_legend <- function(dataframes, 
+performance_plot_legend <- function(dataframes, 
                                    legend_col = NULL,
                                    latex_export = F,
                                    small_size = F) {
@@ -108,6 +108,11 @@ performanceProfilePlot = function(profile_plots,
     timeout_value <- max(worst_ratio,100) + 2
     reduce_limit <- F
     if ( !show_infeasible_tick ) {
+      timeout_value <- infeasible_value
+      profile_plots <- profile_plots %>% mutate(plotted_tau = 
+                                                  ifelse(tau > max(worst_ratio,100), plotted_tau(infeasible_value, worst_ratio, widths), plotted_tau))
+      reduce_limit <- T
+    } else if ( !show_timeout_tick ) {
       timeout_value <- infeasible_value
       profile_plots <- profile_plots %>% mutate(plotted_tau = 
                                                   ifelse(tau > max(worst_ratio,100), plotted_tau(infeasible_value, worst_ratio, widths), plotted_tau))
