@@ -138,6 +138,9 @@ aggreg_data <- function(data, timelimit, epsilon, seeds = 10, aggreg = csv_aggre
   if ( !("timeout" %in% colnames(data)) ) {
     data$timeout <- "no"
   }
+  if ( !("tag" %in% colnames(data)) ) {
+    data$tag <- "UNTAGGED"
+  }
   data <- data[data$seed <= seeds,]
   # Invalidate all objectives of imbalanced solutions
   data <- data %>% mutate(cut = ifelse(imbalance > epsilon + .Machine$double.eps, NA, cut)) %>% 
