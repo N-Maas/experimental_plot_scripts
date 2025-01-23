@@ -15,7 +15,9 @@ relative_running_time_plot <- function(dataframes,
                                        x_step = NULL,
                                        order = NULL,
                                        hide_x_axis_title = F,
+                                       hide_y_axis_title = F,
                                        remove_last_x_tick = F,
+                                       round_down_y_tick = F,
                                        show_legend = T,
                                        small_legend = F,
                                        small_y_title = F,
@@ -24,7 +26,7 @@ relative_running_time_plot <- function(dataframes,
                                        small_size = F) {
   # Set all running times of invalid results of the reference algorithm to infinity
   relative_to <- relative_to %>% mutate(avg_time = ifelse(invalid == T, Inf, avg_time))
-  
+
   #Sanity checks
   for(i in 1:length(dataframes)) {
     stopifnot(relative_to$graph == dataframes[[i]]$graph, relative_to$k == dataframes[[i]]$k)
@@ -53,14 +55,22 @@ relative_running_time_plot <- function(dataframes,
   trans <- ""
   if ( use_log10  ) {
     start_y_tick <- floor(log10(min_ratio))
-    end_y_tick <- floor(log10(max_ratio))
+    if (round_down_y_tick) {
+      end_y_tick <- floor(log10(max_ratio))
+    } else {
+      end_y_tick <- ceil(log10(max_ratio))
+    }
     min_ratio <- 10^start_y_tick
     max_ratio <- 10^end_y_tick
     base <- 10
     trans <- "log10"
   } else {
     start_y_tick <- floor(log2(min_ratio))
-    end_y_tick <- floor(log2(max_ratio))
+    if (round_down_y_tick) {
+      end_y_tick <- floor(log2(max_ratio))
+    } else {
+      end_y_tick <- ceil(log2(max_ratio))
+    }
     min_ratio <- 2^start_y_tick
     max_ratio <- 2^end_y_tick
     base <- 2
@@ -81,7 +91,7 @@ relative_running_time_plot <- function(dataframes,
     y_breaks <- add_infeasible_break(y_breaks, infeasible_reference_ratio, show_infeasible_tick, latex_export)
     y_labels <- add_infeasible_label(y_labels, infeasible_reference_ratio, show_infeasible_tick, latex_export)
   } else {
-    min_log_y <- floor(log(max_ratio, base))
+    min_log_y <- floor(log(min_ratio, base))
     y_breaks <- c(base^min_log_y)
     y_labels <- c(pow_text(base, min_log_y, latex_export))  
   }
@@ -180,7 +190,13 @@ relative_running_time_plot <- function(dataframes,
     guides(colour = guide_legend(title=NULL, ncol = legend_col, label.theme = element_text(size = legend_text_size(T,F)),
                                  byrow = F,keyheight = .5, keywidth = .75, title.hjust=0, override.aes = list(shape = NA, size = 2* point_size)),
            linetype = guide_legend(title=NULL))
-  
+
+  if (latex_export && !hide_y_axis_title) {
+    running_time <- running_time + theme(axis.title.y = element_text(margin = margin(t = 0, r = -12, b = 0, l = 0)))
+  } else if (latex_export) {
+    running_time <- running_time + theme(plot.margin = margin(t = 0, r = 0, b = 0, l = -12))
+  }
+
   if ( contains_invalid_ref_results ) {
     running_time <- running_time + geom_hline(yintercept = (min_ratio + infeasible_reference_ratio) / 2, size = 0.5, alpha = 0.5)
   }
@@ -188,15 +204,19 @@ relative_running_time_plot <- function(dataframes,
   if ( contains_invalid_algo_results ) {
     running_time <- running_time + geom_hline(yintercept = (infeasible_algo_ratio + max_ratio) / 2, size = 0.5, alpha = 0.5)
   }
-  
+
+  if (hide_y_axis_title  ) {
+    running_time <- running_time + theme(axis.title.y = element_blank())
+  }
+
   if (hide_x_axis_title  ) {
     running_time <- running_time + theme(axis.title.x = element_blank())
   }
-  
+
   if (small_legend) {
     running_time = running_time + theme(legend.text = element_text(size = legend_text_size(latex_export, small_size | small_legend)))
   }
-  
+
   if (small_y_title ) {
     running_time <- running_time + theme(axis.title.y =  element_text(size = axis_title_size(latex_export, T), vjust = 1.5, color = "black"))
   }

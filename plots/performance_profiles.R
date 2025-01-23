@@ -178,13 +178,13 @@ performanceProfilePlot = function(profile_plots,
   if (!show_legend) {
     p = p + theme(legend.position = "none")
   } else {
-    p = p + theme(legend.text = element_text(size = legend_text_size(latex_export, small_size | small_legend)))
+    p = p + theme(legend.text = element_text(size = legend_text_size(latex_export, small_size | small_legend), margin = margin(l=2, r=12)))
   }
   
   if (small_size) {
-    p = p +  guides(colour = guide_legend(title=NULL, ncol = legend_col, byrow = F,keyheight = .5, keywidth = .75, title.hjust=0),linetype = guide_legend(title=NULL))
+    p = p +  guides(colour = guide_legend(title=NULL, ncol = legend_col, byrow = F,keyheight = .5, keywidth = .55, title.hjust=0),linetype = guide_legend(title=NULL))
   } else {
-    p = p +  guides(colour = guide_legend(title=NULL, ncol = legend_col, byrow = F,keyheight = .5, title.hjust=0), linetype = guide_legend(title=NULL))
+    p = p +  guides(colour = guide_legend(title=NULL, ncol = legend_col, byrow = F,keyheight = .5, keywidth = .7, title.hjust=0), linetype = guide_legend(title=NULL))
   }
   
   return(p)
