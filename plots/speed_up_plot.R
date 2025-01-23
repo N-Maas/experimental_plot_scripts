@@ -9,7 +9,7 @@ compute_speed_up <- function(data,
   stopifnot(relative_to$graph == data$graph, relative_to$k == data$k)
   
   # Compute Speed Up for all objectives
-  targets <- c("min", "avg")
+  targets <- c("avg")  #c("min", "avg")
   for ( target in targets ) {
     for ( obj in objectives ) {
       time_column_name <- paste(target,obj,"time", sep="_")
@@ -27,7 +27,7 @@ add_single_threaded_time <- function(data,
   stopifnot(relative_to$graph == data$graph, relative_to$k == data$k)
   
   # Compute Speed Up for all objectives
-  targets <- c("min", "avg")
+  targets <- c("avg")  #c("min", "avg")
   for ( target in targets ) {
     for ( obj in objectives ) {
       time_column_name <- paste(target,obj,"time", sep="_")
@@ -71,10 +71,10 @@ detailed_speed_up_vs_single_threaded_plot <- function(dataframes,
   for(i in 1:length(dataframes)) {
     dataframes[[i]] <- compute_speed_up(dataframes[[i]], relative_to, c(objective))
     dataframes[[i]] <- add_single_threaded_time(dataframes[[i]], relative_to, c(objective))
-    dataframes[[i]] <- dataframes[[i]][order(dataframes[[i]][single_threaded_time]),]
-    dataframes[[i]]$rolling_gmean_speed_up <- rollapply(dataframes[[i]][speed_up_obj], window_size, geometric.mean, fill = NA, align = "center", partial = TRUE)
+    dataframes[[i]] <- dataframes[[i]][order(dataframes[[i]][,single_threaded_time]),]
+    dataframes[[i]]$rolling_gmean_speed_up <- rollapply(dataframes[[i]][,speed_up_obj], window_size, geometric.mean, fill = NA, align = "center", partial = TRUE)
   }
-  relative_to <- relative_to[order(relative_to[relative_to_time]),]
+  relative_to <- relative_to[order(relative_to[,relative_to_time]),]
   
   # Create data for Speed Up Plot
   data <- bind_rows(dataframes)
@@ -102,10 +102,11 @@ detailed_speed_up_vs_single_threaded_plot <- function(dataframes,
     speed_up_df <- droplevels(speed_up_df)
   }
   speed_up_df$title <- plot_title
+
   speed_up = ggplot(speed_up_df, aes(x=single_threaded_time, y=speed_up, color=num_threads)) +
-    scale_x_continuous(trans = "log10", breaks=c(1,10,100,1000,10000), 
-                       labels=c(pow_text(10,0,latex_export), pow_text(10,1,latex_export), pow_text(10,2,latex_export), pow_text(10,3,latex_export), pow_text(10,4,latex_export))) +
-    scale_y_continuous(trans = pseudo_log_trans(base = 2), breaks=c(0,1,2,4,8,16,32,64,128), labels=c(0,1,2,4,8,16,32,64,next_pow_2), limits = c(0,ifelse(next_pow_2 > 64, 128, 64)))
+    scale_x_continuous(trans = "log10", breaks=c(0.01, 0.1, 1,10,100,1000,10000), 
+                       labels=c(pow_text(10,-2,latex_export), pow_text(10,-1,latex_export), pow_text(10,0,latex_export), pow_text(10,1,latex_export), pow_text(10,2,latex_export), pow_text(10,3,latex_export), pow_text(10,4,latex_export))) +
+    scale_y_continuous(trans = "log2", breaks=c(1,2,4,8,16,32,64,128), labels=c(1,2,4,8,16,32,64,next_pow_2), limits = c(1,ifelse(next_pow_2 > 64, 128, 64)))
   if ( show_max_speed_up_line  ) {
     speed_up <- speed_up + geom_hline(yintercept = 64, size = .25, linetype = "dashed") +
       geom_hline(yintercept = 0, size = .25, alpha = 0.0)
@@ -123,8 +124,8 @@ detailed_speed_up_vs_single_threaded_plot <- function(dataframes,
     scale_color_manual(values=algo_color_mapping, drop = F, limits = force) +
     scale_fill_manual(values=algo_color_mapping, drop = F, limits = force) +
     theme_bw(base_size = 10) +
-    labs(x=paste("Single-Threaded Time of Component",to_latex_math_mode("[s]",latex_export),sep=" "), 
-         y="Speedup") +
+    labs(x=paste("Single-Threaded Time",to_latex_math_mode("[s]",latex_export),sep=" "), 
+         y="Speedup (rolling gmean)") +
     create_theme(latex_export, small_ticks, small_size, legend_position = "bottom") +
     guides(colour = guide_legend(title=NULL, ncol = length(levels(factor(speed_up_df$num_threads))), byrow = 
                                    F, keyheight = .5, title.hjust=0))
