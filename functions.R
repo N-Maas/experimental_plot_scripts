@@ -46,10 +46,16 @@ source("plots/running_time_shares.R")
 source("plots/percentage_of_best.R")
 
 
-csv_aggreg = function(df) data.frame(min_km1 = min(df$km1, na.rm=TRUE),
+csv_aggreg = function(df) data.frame(tag = df$tag[[1]],
+                                     min_km1 = min(df$km1, na.rm=TRUE),
                                      avg_km1 = mean(df$km1, na.rm=TRUE),
+                                    #  sd_km1 = 1 + sd(df$km1, na.rm=TRUE) / mean(df$km1, na.rm=TRUE),
                                      min_cut = min(df$cut, na.rm=TRUE),
                                      avg_cut = mean(df$cut, na.rm=TRUE),
+                                     avg_level_1_cut = mean(df$level_1_cut, na.rm=TRUE),
+                                     avg_level_2_cut = mean(df$level_2_cut, na.rm=TRUE),
+                                     avg_initial_cut = mean(df$initial_cut, na.rm=TRUE),
+                                    #  sd_cut = 1 + sd(df$cut, na.rm=TRUE) / mean(df$cut, na.rm=TRUE),
                                      min_imbalance = min(df$imbalance, na.rm=TRUE),
                                      avg_imbalance = mean(df$imbalance, na.rm=TRUE),
                                      min_total_time = min(as.numeric(df$totalPartitionTime), na.rm=TRUE),
@@ -146,7 +152,7 @@ aggreg_data <- function(data, timelimit, epsilon, seeds = 10, aggreg = csv_aggre
   data <- data %>% mutate(cut = ifelse(imbalance > epsilon + .Machine$double.eps, NA, cut)) %>% 
     mutate(km1 = ifelse(imbalance > epsilon + .Machine$double.eps, NA, km1))
   # Invalidate and modify all results of timeout instances
-  data <- data %>% mutate(timeout = ifelse(as.numeric(totalPartitionTime) >= timelimit, TRUE, FALSE)) %>%
+  data <- data %>% mutate(timeout = ifelse(as.numeric(totalPartitionTime) >= timelimit & failed == "no", TRUE, FALSE)) %>%
     mutate(cut = ifelse(timeout == TRUE, NA, cut)) %>% 
     mutate(km1 = ifelse(timeout == TRUE, NA, km1)) %>% 
     mutate(imbalance = ifelse(timeout == TRUE, 1.0, imbalance)) %>% 
@@ -163,13 +169,31 @@ aggreg_data <- function(data, timelimit, epsilon, seeds = 10, aggreg = csv_aggre
     data$num_threads <- 1
   }
   data <- ddply(data, c("graph", "k", "epsilon",  "num_threads"), aggreg)
-  data <- data %>% mutate(avg_km1 = ifelse(is.na(avg_km1), Inf, avg_km1)) %>% 
-    mutate(min_km1 = ifelse(is.na(min_km1), Inf, min_km1))%>% 
-    mutate(min_cut = ifelse(is.na(min_cut), Inf, min_cut))%>% 
-    mutate(avg_cut = ifelse(is.na(avg_cut), Inf, avg_cut))
-  data <- data %>% mutate(infeasible = ifelse(min_imbalance > epsilon + .Machine$double.eps & failed == F &
-                                                ( min_imbalance != 1.0 | avg_time < timelimit ), TRUE, FALSE)) 
-  data <- data %>% mutate(invalid = ifelse(failed == T | infeasible == T | timeout == T, TRUE, FALSE))
+  if ( "avg_km1" %in% colnames(data) ) {
+    data <- data %>% mutate(avg_km1 = ifelse(is.na(avg_km1), Inf, avg_km1))
+  }
+  if ( "min_km1" %in% colnames(data) ) {
+    data <- data %>% mutate(min_km1 = ifelse(is.na(min_km1), Inf, min_km1))
+  }
+  if ( "sd_km1" %in% colnames(data) ) {
+    data <- data %>% mutate(sd_km1 = ifelse(is.na(sd_km1), Inf, sd_km1))
+  }
+  if ( "min_cut" %in% colnames(data) ) {
+    data <- data %>% mutate(min_cut = ifelse(is.na(min_cut), Inf, min_cut))
+  }
+  if ( "avg_cut" %in% colnames(data) ) {
+    data <- data %>% mutate(avg_cut = ifelse(is.na(avg_cut), Inf, avg_cut))
+  }
+  if ( "sd_cut" %in% colnames(data) ) {
+    data <- data %>% mutate(sd_cut = ifelse(is.na(sd_cut), Inf, sd_cut))
+  }
+  if ( "min_imbalance" %in% colnames(data) ) {
+    data <- data %>% mutate(infeasible = ifelse(min_imbalance > epsilon + .Machine$double.eps & failed == F &
+                                                  ( min_imbalance != 1.0 | avg_time < timelimit ), TRUE, FALSE))
+    data <- data %>% mutate(invalid = ifelse(failed == T | infeasible == T | timeout == T, TRUE, FALSE))
+  } else {
+    data <- data %>% mutate(invalid = ifelse(failed == T | timeout == T, TRUE, FALSE))
+  }
   return(data)
 }
 
