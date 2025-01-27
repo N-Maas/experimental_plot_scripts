@@ -103,8 +103,16 @@ performanceProfilePlot = function(profile_plots,
   x_labels = c(1.0,1.05,1.1,1.5,2)
   
   base_10 <- max(floor(log10(worst_ratio)),2)
-  x_breaks <- c(x_breaks, ifelse(base_10 >= 4, 10^2, 10), 10^base_10)
-  x_labels <- c(x_labels, ifelse(base_10 >= 4, pow_text(10,2,latex_export), pow_text(10,1,latex_export)),pow_text(10,base_10,latex_export))
+  if (base_10 >= 4) {
+    x_breaks <- c(x_breaks, 10^2, 10^base_10)
+    x_labels <- c(x_labels, pow_text(10,2,latex_export), "")
+  } else if (base_10 == 3) {
+    x_breaks <- c(x_breaks, 10, 10^2, 10^base_10)
+    x_labels <- c(x_labels, "", pow_text(10,2,latex_export), "")
+  } else {
+    x_breaks <- c(x_breaks, 10, 10^base_10)
+    x_labels <- c(x_labels, "10", "")
+  }
   x_limit <-  sum(widths) + 0.25
   if ( show_infeasible_tick | show_timeout_tick  ) {
     infeasible_value <- max(worst_ratio,100) + 1
