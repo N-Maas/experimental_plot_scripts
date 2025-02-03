@@ -44,12 +44,13 @@ running_time_share_plot_per_instance <- function(data,
   plot <- ggplot(data, aes(x=id, weight=value)) +
     geom_bar(aes(fill=variable)) +
     theme_bw(base_size = 10) +
-    scale_x_continuous(breaks = c(seq(0,num_instances,by = steps), num_instances)) +
-    scale_y_continuous(breaks = c(0,10,20,30,40,50,60,70,80,90,100)) +
+    scale_x_continuous(breaks = c(seq(0,num_instances,by = steps), num_instances), labels=NULL) +
+    scale_y_continuous(breaks = c(0,10,20,30,40,50,60,70,80,90,100), limits = c(0,100.1)) +
     scale_color_manual(values=algo_color_mapping, drop = F, limits = force) +
     scale_fill_manual(values=algo_color_mapping, drop = F, limits = force) +
-    labs(x = "Instances", y = "Share on Total Running Time[\\%]") +
+    labs(x = "Instances", y = "Share of Running Time [\\%]") +
     create_theme(to_latex, small_ticks, small_size, legend_position = legend_pos, x_axis_text_angle = 20, x_axis_text_hjust = 1) +
+    theme(axis.text.x = element_blank()) +
     guides(fill = guide_legend(title=NULL, ncol = legend_col, byrow = F,keyheight = .5, keywidth = .75, title.hjust=0),linetype = guide_legend(title=NULL))
   return(plot)
 }
