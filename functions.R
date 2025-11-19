@@ -235,7 +235,7 @@ gm_mean = function(x, na.rm=TRUE, zero.propagate = FALSE){
     }
     return(exp(mean(log(x[x != Inf]), na.rm = na.rm)))
   } else {
-    return(exp(sum(log(x[x > 0 & x != Inf]), na.rm=na.rm) / length(x)))
+    return(exp(sum(log(x[x > 0 & x != Inf]), na.rm=na.rm) / sum(!is.na(x)) ))
   }
 }
 
