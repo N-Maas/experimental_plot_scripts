@@ -54,8 +54,8 @@ performance_plot_legend <- function(dataframes,
   plot_km1_quality <-  performanceProfilePlot(performance_profile,
                                               worst_ratio = worst_ratio,
                                               hide_y_axis_title = FALSE,
-                                              show_infeasible_tick = TRUE,
-                                              show_timeout_tick = TRUE,
+                                              show_infeasible_tick = FALSE,
+                                              show_timeout_tick = FALSE,
                                               widths = c(3,2,1,1),
                                               legend_col = legend_col,
                                               show_legend = T,
@@ -186,13 +186,13 @@ performanceProfilePlot = function(profile_plots,
   if (!show_legend) {
     p = p + theme(legend.position = "none")
   } else {
-    p = p + theme(legend.text = element_text(size = legend_text_size(latex_export, small_size | small_legend), margin = margin(l=2, r=12)))
+    p = p + theme(legend.text = element_text(size = legend_text_size(latex_export, small_size | small_legend), margin = margin(l=4, r=8)))
   }
   
   if (small_size) {
     p = p +  guides(colour = guide_legend(title=NULL, ncol = legend_col, byrow = F,keyheight = .5, keywidth = .55, title.hjust=0),linetype = guide_legend(title=NULL))
   } else {
-    p = p +  guides(colour = guide_legend(title=NULL, ncol = legend_col, byrow = F,keyheight = .5, keywidth = .7, title.hjust=0), linetype = guide_legend(title=NULL))
+    p = p +  guides(colour = guide_legend(title=NULL, ncol = legend_col, byrow = F,keyheight = .7, keywidth = 1, title.hjust=0), linetype = guide_legend(title=NULL))
   }
   
   return(p)

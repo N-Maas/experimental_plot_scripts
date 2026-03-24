@@ -139,7 +139,7 @@ add_timeout_break <- function(breaks, timeout_value, show_timeout_tick = F, late
 add_timeout_label <- function(labels, timeout_value, show_timeout_tick = F, latex_export = F) {
   if ( show_timeout_tick ) {
     if ( latex_export ) {
-      labels <- c(labels, "\\ClockLogo")
+      labels <- c(labels, "\\clock")
     } else {
       labels <- c(labels, "timeout")
     }

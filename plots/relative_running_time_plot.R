@@ -25,7 +25,7 @@ relative_running_time_plot <- function(dataframes,
                                        small_ticks = F,
                                        small_size = F) {
   # Set all running times of invalid results of the reference algorithm to infinity
-  relative_to <- relative_to %>% mutate(avg_time = ifelse(invalid == T, Inf, avg_time))
+  relative_to <- relative_to %>% mutate(avg_time = ifelse(timeout == T, Inf, avg_time))
 
   #Sanity checks
   for(i in 1:length(dataframes)) {
@@ -147,7 +147,7 @@ relative_running_time_plot <- function(dataframes,
     df$ref_invalid <- relative_to$invalid
     df$ratio <- dataframes[[i]]$avg_time / relative_to$avg_time
     df <- df %>% mutate(ratio = ifelse(ref_invalid == F & algo_timeout == T, timeout_algo_ratio, ratio))
-    df <- df %>% mutate(ratio = ifelse(ref_invalid == F & algo_infeasible == T, infeasible_algo_ratio, ratio))
+    # df <- df %>% mutate(ratio = ifelse(ref_invalid == F & algo_infeasible == T, infeasible_algo_ratio, ratio))
     df = df[with(df, order(ratio)), ] 
     df$instance <- seq(1, nrow(df))
     result <- rbind(result, df)  
@@ -170,7 +170,7 @@ relative_running_time_plot <- function(dataframes,
     y_desc <- paste("to",relative_to$algorithm[1],sep=" ")
   }
   running_time = ggplot(result, aes(x=instance, y=ratio, color=algorithm)) +
-    scale_x_continuous(breaks = x_breaks) 
+    scale_x_continuous(breaks = x_breaks, expand = expansion(mult = c(0.05, 0.07))) 
   if (use_linear_scale) {
     running_time <- running_time + 
       scale_y_continuous(breaks = y_linear_breaks, limits = c(min(y_linear_breaks), max(y_linear_breaks)))

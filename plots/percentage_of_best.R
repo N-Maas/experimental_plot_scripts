@@ -24,7 +24,7 @@ percentage_of_best_plot <- function(dataframes,
     geom_bar(aes(x=graphclass, y=fraction, fill=algorithm), stat = "identity") +
     # stat_boxplot(aes(color = algorithm), geom ='errorbar', width = 0.6) +
     # geom_boxplot(aes(color=algorithm), outlier.shape = NA, alpha = 0.5) +
-    # geom_text(aes(x = algorithm, y = 0, label=round(gmean_time, 2), group = algorithm), result_gmean, 
+    # geom_text(aes(x = algorithm, y = 0, label=round(fraction, 4), group = algorithm), fraction, 
     #           size = plot_text_size(latex_export),  position = position_dodge(width=0.75)) +
     y_scale +
     theme_bw(base_size = 10) +

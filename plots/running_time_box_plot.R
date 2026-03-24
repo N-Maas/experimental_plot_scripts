@@ -63,7 +63,7 @@ running_time_per_pin_box_plot <- function(dataframes,
     y_limits <- c(0, max_pow10_time * 1.1)
   }
   
-  if ( !is.null(levels) ) {
+  if ( !is.null(order) ) {
     result$algorithm <- factor(result$algorithm, levels = order)
   }
   
@@ -95,7 +95,8 @@ running_time_box_plot <- function(dataframes,
                                   order = NULL,
                                   text_angle = 15,
                                   latex_export = F,
-                                  small_size = F) {
+                                  small_size = F,
+                                  show_x_labels = T) {
   
   # Prepare data frame containing all relevant data for the plot
   result <- data.frame(algorithm = character(),
@@ -106,7 +107,7 @@ running_time_box_plot <- function(dataframes,
   max_time <- 0
   for ( i in 1:length(dataframes) ) {
     tmp_df <- dataframes[[i]][,c("algorithm", "avg_time", "infeasible", "timeout")]
-    tmp_df <- tmp_df %>% mutate(plotted_avg_time = ifelse(infeasible == T | timeout == T, 0, avg_time))
+    tmp_df <- tmp_df %>% mutate(plotted_avg_time = ifelse(infeasible == T | timeout == T | is.na(avg_time), 0, avg_time))
     tmp_max_time <- max(tmp_df$plotted_avg_time)
     max_time <- max(max_time, tmp_max_time)
     result <- rbind(result, tmp_df)
@@ -115,10 +116,10 @@ running_time_box_plot <- function(dataframes,
   # Create y-axis ticks
   y_breaks <- c(0)
   y_labels <- c(to_latex_math_mode("0", latex_export))
-  max_exp_time <- ceil(log10(max_time))
-  max_pow10_time <- 10^max_exp_time
-  y_breaks <- c(0, 10^seq(from = 0, to = max_exp_time - 1))
-  y_labels <- c(to_latex_math_mode("0", latex_export), pow_text(10, seq(from = 0, to = max_exp_time - 1), latex_export))
+  max_exp_time <- ceil(log10(max_time)) + 1
+  max_pow10_time <- 10^max_exp_time / sqrt(10)
+  y_breaks <- c(10^seq(from = -1, to = max_exp_time - 1))
+  y_labels <- c("0.1", pow_text(10, seq(from = 0, to = max_exp_time - 1), latex_export))
   
   contains_infeasible_results <- any(result$infeasible)
   contains_timeout_results <- any(result$timeout)
@@ -139,12 +140,15 @@ running_time_box_plot <- function(dataframes,
     y_labels <- add_infeasible_label(y_labels, infeasible_value, show_infeasible_tick & contains_infeasible_results, latex_export)
     y_breaks <- add_timeout_break(y_breaks, timeout_value, show_timeout_tick & contains_timeout_results, latex_export)
     y_labels <- add_timeout_label(y_labels, timeout_value, show_timeout_tick & contains_timeout_results, latex_export)
-    y_limits <- c(0, timeout_value * 1.01)
+    y_limits <- c(0.1, timeout_value * 1.01)
+    if (!show_timeout_tick & show_infeasible_tick) {
+      y_limits <- c(0.1, infeasible_value * 1.01)
+    }
   } else {
-    y_limits <- c(0, max_pow10_time * 1.1)
+    y_limits <- c(0.1, max_pow10_time * 1.1)
   }
   
-  if ( !is.null(levels) ) {
+  if ( !is.null(order) ) {
     result$algorithm <- factor(result$algorithm, levels = order)
   }
   
@@ -155,17 +159,20 @@ running_time_box_plot <- function(dataframes,
     geom_jitter(aes(y = plotted_avg_time, fill=algorithm), size = plot_point_size(latex_export), alpha = 0.33, pch = 21, width = 0.3) +
     stat_boxplot(aes(color = algorithm), geom ='errorbar', width = 0.6) +
     geom_boxplot(aes(color=algorithm), outlier.shape = NA, alpha = 0.5) +
-    geom_text(aes(x = algorithm, y = 0, label=round(gmean_time, 2), group = algorithm), result_gmean, 
+    geom_text(aes(x = algorithm, y = 0.1, label=round(gmean_time, 2), group = algorithm), result_gmean, 
               size = plot_text_size(latex_export),  position = position_dodge(width=0.75)) +
-    scale_y_continuous(breaks=y_breaks, labels = y_labels, limits = y_limits) +
-    coord_trans(y = "sqrt5") + 
+    scale_y_continuous(breaks=y_breaks, labels = y_labels, limits = y_limits, trans = "log10") +
+    # coord_trans(y = "sqrt5") + 
     theme_bw(base_size = 10) +
     scale_color_manual(values=algo_color_mapping, drop = F) +
     scale_fill_manual(values=algo_color_mapping, drop = F) +
     labs(x="", y=paste("Running Time",to_latex_math_mode("[s]",latex_export),sep=" ")) +
     create_theme(latex_export, small_size, legend_position = "none", x_axis_text_angle = text_angle, x_axis_text_hjust = 1)
   if ( contains_invalid_results ) {
-    running_time <- running_time + geom_hline(yintercept = (max_pow10_time + infeasible_value) / 2, size = 0.5, alpha = 0.5)
+    running_time <- running_time + geom_hline(yintercept = (max_pow10_time + infeasible_value) / 2.1, size = 0.5, alpha = 0.5)
+  }
+  if ( !show_x_labels ) {
+    running_time <- running_time + scale_x_discrete(labels = replicate(length(dataframes), ""))
   }
   
   return(running_time)

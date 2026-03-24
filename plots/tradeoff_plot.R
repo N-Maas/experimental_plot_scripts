@@ -60,8 +60,10 @@ tradeoff_plot <- function(dataframes,
   contains_imbalanced_results <- any(result$infeasible)
   tradeoff_plot = ggplot(result, aes(x=rel_time, y=rel_obj, color=algorithm)) +
     geom_point(size = point_size_scaling * 0.5 * plot_point_size(latex_export), alpha = 0.25) +
-    scale_x_continuous(trans = "log10", breaks = c(0.01, 1, 100, 10000),
-                       labels = pow_text(10, seq(from = -2, to = 4, by = 2), latex_export)) +
+    # scale_x_continuous(trans = "log10", breaks = c(0.01, 1, 100, 10000),
+    #                    labels = pow_text(10, seq(from = -2, to = 4, by = 2), latex_export)) +
+    geom_smooth(size = 0.5 * plot_point_size(latex_export), method = 'lm') +
+    scale_x_continuous(trans = "log10", breaks = c(0.5, 0.65, 0.8, 1, 1.25, 1.6, 2)) +
     scale_y_continuous(trans = pseudo_log_trans(base = 10), breaks = y_breaks, labels = y_labels) + 
     facet_wrap(~algorithm, ncol = ncol) +
     geom_hline(yintercept = 0, size = 0.5 * plot_line_size(latex_export)) +
