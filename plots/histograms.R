@@ -8,7 +8,8 @@ histogram_plots <- function(data,
                             tag_mapping,
                             name_mapping,
                             latex_export = FALSE,
-                            small_size = FALSE) {
+                            small_size = FALSE,
+                            sparse_ticks = FALSE) {
   stopifnot(is.data.frame(data))
   stopifnot(all(tag_list %in% unique(data$tag)))
   stopifnot(all(name_list %in% names(data)))
@@ -40,23 +41,65 @@ histogram_plots <- function(data,
   plots_per_metric <- lapply(levels(long_df$metric), function(m) {
     df_m <- subset(long_df, metric == m)
 
-    ggplot(df_m, aes(x = value)) +
-      geom_histogram(
+    # mean per tag for this metric
+    mean_df <- df_m %>%
+      group_by(metric, tag) %>%
+      summarise(mean_value = mean(value, na.rm = TRUE), .groups = "drop")
+
+    # build per-tag histograms with percentages
+    bin_df <- df_m %>%
+      group_by(metric, tag) %>%
+      group_modify(~ {
+        h <- hist(.x$value,
+                  breaks = round(min(max(df_m$value), 30) * (max(.x$value)/max(df_m$value))),         # same as bins in geom_histogram
+                  plot   = FALSE)
+        tibble(
+          x        = h$mids,
+          y        = h$counts / sum(h$counts),  # fraction of total in this tag-metric group
+          width    = diff(h$breaks)
+        )
+      }) %>%
+      ungroup()
+
+    if( small_size | sparse_ticks ) {
+      y_breaks = c(0.0,0.2,0.4,0.6,0.8,1.0)
+    } else {
+      y_breaks = c(0.0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0)
+    }
+
+    ggplot(bin_df, aes(x = x, y = y)) +
+      geom_col(
+        width = bin_df$width,
         color = "black",
         fill  = palette[[2]],
-        bins  = 30
+        linewidth = 0.1,
+      ) +
+      # geom_histogram(
+      #   aes(y = after_stat(count / sum(count))),
+      #   color = "black",
+      #   fill  = palette[[2]],
+      #   bins  = 30,
+      #   linewidth = 0.1,
+      # ) +
+      # line that marks the mean value
+      geom_vline(
+        data = mean_df,
+        aes(xintercept = mean_value),
+        color = palette[[1]],
+        linetype = "dashed",
+        linewidth = 0.8,
+        inherit.aes = FALSE
       ) +
       facet_grid(
         rows = vars(metric),
         cols = vars(tag),
-        # scales = "free_x",    # free x-scale within this metric across tags
         labeller = labeller(
           metric = metric_labeller,
           tag    = tag_labeller
         )
       ) +
       labs(x = NULL, y = NULL) +
-      create_theme(latex_export, small_size, legend_position = "none") +
+      create_theme(latex_export, small_size, legend_position = "none", aspect_ratio = 0.72) +
       theme(
         strip.placement = "outside",
         strip.text.x = if (m == name_list[[1]]) element_text(size = axis_title_size(latex_export)) else element_blank(),
