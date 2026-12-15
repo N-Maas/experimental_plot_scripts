@@ -34,8 +34,9 @@ algorithm_order <- function(data) {
 # `data` is either a list of data frames or a vector of algorithm names.
 # standalone: use a non-negative margin (the default theme moves the legend towards the plot,
 #             which would cut it off in a separate file)
+# markers:    also show the marker shapes (see setup(markers = T))
 create_legend <- function(data, legend_cols = NULL, latex_export = cfg$tex_export, small_size = F,
-                          standalone = F) {
+                          standalone = F, markers = cfg$markers) {
   names <- if (is.character(data)) data else algorithm_order(data)
   if (is.null(legend_cols)) {
     legend_cols <- length(names)
@@ -46,16 +47,22 @@ create_legend <- function(data, legend_cols = NULL, latex_export = cfg$tex_expor
     theme_bw(base_size = 10) +
     scale_color_manual(values = algo_color_mapping, drop = F, limits = force) +
     create_theme(latex_export, F, small_size, legend_position = "bottom", panel_grid_size = 0.5) +
-    theme(legend.text = element_text(size = legend_text_size(latex_export, small_size), margin = margin(l = 4, r = 8))) +
-    guides(colour = guide_legend(title = NULL, ncol = legend_cols, byrow = F, keyheight = .7, keywidth = 1, title.hjust = 0))
+    theme(legend.text = element_text(size = legend_text_size(latex_export, small_size), margin = margin(l = 4, r = 8)))
+  legend_guide <- guide_legend(title = NULL, ncol = legend_cols, byrow = F, keyheight = .7, keywidth = 1, title.hjust = 0)
+  p <- p + guides(colour = legend_guide, shape = legend_guide)
+  if (markers) {
+    p <- p + geom_point(aes(shape = algorithm), size = plot_marker_size(latex_export)) +
+      scale_shape_manual(values = algo_shape_mapping, drop = F, limits = force)
+  }
   if (standalone) {
     p <- p + theme(legend.margin = margin(1, 0, 1, 0))
   }
   return(extract_legend(p))
 }
 
-plotLegend <- function(data, name, legend_cols = NULL, width = "full", height = NULL) {
-  save_plot(create_legend(data, legend_cols, standalone = T), paste0(name, "_legend"), width = width, height = height)
+plotLegend <- function(data, name, legend_cols = NULL, width = "full", height = NULL, markers = cfg$markers) {
+  save_plot(create_legend(data, legend_cols, standalone = T, markers = markers), paste0(name, "_legend"),
+            width = width, height = height)
 }
 
 ############## Performance Profile ##############
@@ -64,6 +71,7 @@ create_performance_profile <- function(data, objective = "avg_km1", tags = c(), 
                                        hide_x_title = F, hide_y_title = F, legend = !cfg$tex_export,
                                        legend_cols = 2, widths = c(3, 2, 1, 0.75),
                                        show_infeasible_tick = T, show_timeout_tick = F,
+                                       markers = cfg$markers, marker_count = cfg$marker_count,
                                        latex_export = cfg$tex_export, ...) {
   filtered <- filter_for_plot(data, tags, gclass)
   return(performance_plot(filtered,
@@ -77,6 +85,8 @@ create_performance_profile <- function(data, objective = "avg_km1", tags = c(), 
                           show_legend = legend,
                           legend_col = legend_cols,
                           sparse_ticks = latex_export,
+                          markers = markers,
+                          marker_count = marker_count,
                           ...))
 }
 
@@ -85,14 +95,15 @@ create_performance_profile <- function(data, objective = "avg_km1", tags = c(), 
 #   include_legend = T:  includes the legend in the plot (always the case for svg output)
 plotFor <- function(data, name, tags = c(), type = c(""), separate_folders = F, legend = F,
                     include_legend = F, objective = "avg_km1", half = F, hide_x = F,
-                    width = "half", height = NULL, ...) {
+                    width = "half", height = NULL, markers = cfg$markers, ...) {
   if (legend) {
-    plotLegend(data, name, width = if (half) "half" else "full")
+    plotLegend(data, name, width = if (half) "half" else "full", markers = markers)
     return(invisible())
   }
   for (gclass in type) {
     plot <- create_performance_profile(data, objective = objective, tags = tags, gclass = gclass,
-                                       hide_x_title = hide_x, legend = !cfg$tex_export | include_legend, ...)
+                                       hide_x_title = hide_x, legend = !cfg$tex_export | include_legend,
+                                       markers = markers, ...)
     file_name <- name
     if (separate_folders && gclass != "") {
       file_name <- file.path(gclass, name)
@@ -140,6 +151,7 @@ plotRunningTime <- function(data, name, tags = c(), time_col = "avg_time", width
 create_relative_running_time <- function(data, relative_to, tags = c(), gclass = "", time_col = "avg_time",
                                          hide_x_title = F, hide_y_title = F, legend = !cfg$tex_export,
                                          sparsify_y_ticks = F, round_down_y_tick = F, y_desc = NULL,
+                                         markers = cfg$markers, marker_count = cfg$marker_count,
                                          latex_export = cfg$tex_export, ...) {
   filtered <- filter_for_plot(c(list(relative_to), data), tags, gclass)
   for (i in seq_along(filtered)) {
@@ -160,6 +172,8 @@ create_relative_running_time <- function(data, relative_to, tags = c(), gclass =
                                     latex_export = latex_export,
                                     show_legend = legend,
                                     small_size = F,
+                                    markers = markers,
+                                    marker_count = marker_count,
                                     ...)
   if (latex_export && !hide_y_title) {
     # relative_running_time_plot uses a negative margin, which lets the title overlap the tick

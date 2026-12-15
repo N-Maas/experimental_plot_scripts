@@ -161,3 +161,51 @@ extract_legend <- function(plot) {
 grob_as_ggplot <- function(grob) {
   return(ggplot() + annotation_custom(grob) + theme_void())
 }
+
+############## Markers ##############
+# Plots with lines (performance profiles, relative running times) can additionally show a marker
+# shape per algorithm (global algo_shape_mapping, analogous to algo_color_mapping). As the lines
+# consist of many points, only a few markers are placed on each line, at regular x positions that
+# are shifted for each algorithm so that markers of different algorithms do not overlap.
+
+default_shapes <- function() {
+  return(c(16, 17, 15, 18, 4, 8, 3, 1, 2, 0, 5, 6, 7, 9, 10, 12))
+}
+
+plot_marker_size <- function(latex_export = F) {
+  if ( latex_export ) {
+    return(1.5)
+  } else {
+    return(3.5)
+  }
+}
+
+# df: columns algorithm, x, y (one line per algorithm, ordered by x after sorting)
+# returns the marker positions (columns algorithm, x, y)
+sparse_markers <- function(df, n = 5, x_range = range(df$x)) {
+  algos <- if (is.factor(df$algorithm)) levels(droplevels(df$algorithm)) else unique(df$algorithm)
+  step <- (x_range[[2]] - x_range[[1]]) / n
+  result <- data.frame(algorithm = character(0), x = numeric(0), y = numeric(0))
+  for (i in seq_along(algos)) {
+    line <- df[df$algorithm == algos[[i]] & !is.na(df$x) & !is.na(df$y),]
+    if (nrow(line) < 2) {
+      next
+    }
+    line <- line[order(line$x),]
+    xs <- x_range[[1]] + step * (seq(0, n - 1) + (i - 0.5) / length(algos))
+    ys <- approx(line$x, line$y, xout = xs, ties = mean, rule = 1)$y
+    result <- rbind(result, data.frame(algorithm = algos[[i]], x = xs, y = ys)[!is.na(ys),])
+  }
+  if (is.factor(df$algorithm)) {
+    result$algorithm <- factor(result$algorithm, levels = levels(df$algorithm))
+  }
+  return(result)
+}
+
+# Adds the markers layer and the shape scale
+add_markers <- function(plot, markers_df, latex_export = F, size = plot_marker_size(latex_export)) {
+  return(plot +
+    geom_point(data = markers_df, aes(x = x, y = y, color = algorithm, shape = algorithm), size = size,
+               inherit.aes = F) +
+    scale_shape_manual(values = algo_shape_mapping, drop = F, limits = force))
+}

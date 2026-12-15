@@ -75,12 +75,14 @@ read_raw <- function(files, tag = NULL, time = "totalPartitionTime", filter = NU
 # Reads, aggregates and registers the data of an algorithm.
 #   alg_names: one or more names under which the data is registered (all share the same color)
 #   color:     index into the palette, a color string, or NULL to pick the next unused color
+#   shape:     marker shape (index into cfg$shapes, see setup(markers = T)), or NULL to pick the next
+#              unused shape
 #   epsilon:   if given, only runs with this epsilon are used (and it is also used for files
 #              without epsilon column)
 #   aggreg:    aggregation, see make_aggreg
 #   other arguments: see read_raw
 # Returns the aggregated data (of the first name) invisibly.
-read_data <- function(files, alg_names, color = NULL, epsilon = NULL, time = "totalPartitionTime",
+read_data <- function(files, alg_names, color = NULL, shape = NULL, epsilon = NULL, time = "totalPartitionTime",
                       aggreg = default_aggreg, tag = NULL, filter = NULL,
                       k = cfg$k, k_values = cfg$k_values, timelimit = cfg$timelimit) {
   eps_filter <- if (is.null(epsilon)) cfg$epsilon else epsilon
@@ -95,8 +97,9 @@ read_data <- function(files, alg_names, color = NULL, epsilon = NULL, time = "to
   result <- add_graphclass(result)
 
   color_value <- resolve_color(color)
+  shape_value <- resolve_shape(shape)
   for (name in alg_names) {
-    register_algorithm(name, result, color_value)
+    register_algorithm(name, result, color_value, shape_value)
   }
   result$algorithm <- alg_names[[1]]
   invisible(result)
@@ -119,16 +122,40 @@ resolve_color <- function(color) {
   return(color)
 }
 
+# shape: index into cfg$shapes or NULL for the next unused shape
+resolve_shape <- function(shape) {
+  if (is.null(shape)) {
+    used <- unname(algo_shape_mapping)
+    free <- cfg$shapes[!(cfg$shapes %in% used)]
+    return(if (length(free) > 0) free[[1]] else cfg$shapes[[(length(used) %% length(cfg$shapes)) + 1]])
+  }
+  return(cfg$shapes[[shape]])
+}
+
+# shape: the shape value (pch), not an index
+set_shape <- function(name, shape) {
+  mapping <- unlist(algo_shape_mapping)
+  mapping[name] <- shape
+  assign("algo_shape_mapping", mapping, envir = .GlobalEnv)
+}
+
 set_color <- function(name, color) {
   mapping <- unlist(algo_color_mapping)
   mapping[name] <- resolve_color(color)
   assign("algo_color_mapping", mapping, envir = .GlobalEnv)
 }
 
-# Registers data (and color) under the given name; data$algorithm is set to the name
-register_algorithm <- function(name, data, color = NULL) {
+# Registers data (and color/shape) under the given name; data$algorithm is set to the name.
+# color: see resolve_color; shape: shape value (pch) or NULL (keeps the shape of an algorithm that
+# is registered again, otherwise the next unused shape)
+register_algorithm <- function(name, data, color = NULL, shape = NULL) {
   data$algorithm <- rep(name, nrow(data))
   set_color(name, color)
+  if (!is.null(shape)) {
+    set_shape(name, shape)
+  } else if (!(name %in% names(algo_shape_mapping))) {
+    set_shape(name, resolve_shape(NULL))
+  }
   mapping <- algo_data_mapping
   if (name %in% names(mapping)) {
     log_info("Note: overwriting data of algorithm '", name, "'")
@@ -138,13 +165,15 @@ register_algorithm <- function(name, data, color = NULL) {
   invisible(data)
 }
 
-# Registers already registered data under another name (optionally with another color)
-add_alias <- function(existing, name, color = NULL) {
+# Registers already registered data under another name (optionally with another color/shape;
+# the shape is given as index into cfg$shapes)
+add_alias <- function(existing, name, color = NULL, shape = NULL) {
   data <- get_data(existing)[[1]]
   if (is.null(color)) {
     color <- algo_color_mapping[[existing]]
   }
-  register_algorithm(name, data, color)
+  shape_value <- if (is.null(shape)) algo_shape_mapping[[existing]] else resolve_shape(shape)
+  register_algorithm(name, data, color, shape_value)
 }
 
 get_data <- function(algo_names) {

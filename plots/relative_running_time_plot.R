@@ -23,7 +23,9 @@ relative_running_time_plot <- function(dataframes,
                                        small_y_title = F,
                                        latex_export = F,
                                        small_ticks = F,
-                                       small_size = F) {
+                                       small_size = F,
+                                       markers = F,
+                                       marker_count = 5) {
   # Set all running times of invalid results of the reference algorithm to infinity
   relative_to <- relative_to %>% mutate(avg_time = ifelse(timeout == T, Inf, avg_time))
 
@@ -178,8 +180,16 @@ relative_running_time_plot <- function(dataframes,
     running_time <- running_time + 
       scale_y_continuous(trans = trans,breaks = y_breaks, labels = y_labels, limits = c(min(y_breaks), max(y_breaks)))
   }
+  if ( markers ) {
+    # the markers replace the points in the legend
+    legend_guide <- guide_legend(title=NULL, ncol = legend_col, label.theme = element_text(size = legend_text_size(T,F)),
+                                 byrow = F,keyheight = .5, keywidth = .75, title.hjust=0)
+  } else {
+    legend_guide <- guide_legend(title=NULL, ncol = legend_col, label.theme = element_text(size = legend_text_size(T,F)),
+                                 byrow = F,keyheight = .5, keywidth = .75, title.hjust=0, override.aes = list(shape = NA, size = 2* point_size))
+  }
   running_time <- running_time + 
-    geom_point(size = point_size) +
+    geom_point(size = point_size, show.legend = !markers) +
     geom_line(size = line_size) +
     geom_hline(yintercept = 1, size = point_size, linetype = "dashed") +
     scale_color_manual(values=algo_color_mapping, drop = F, limits = force) +
@@ -187,9 +197,13 @@ relative_running_time_plot <- function(dataframes,
     theme_bw(base_size = 10) +
     labs(x="Instances", y=paste("Rel. slowdown", y_desc, sep=" ")) +
     create_theme(latex_export, small_ticks, small_size, legend_position = legend_pos) +
-    guides(colour = guide_legend(title=NULL, ncol = legend_col, label.theme = element_text(size = legend_text_size(T,F)),
-                                 byrow = F,keyheight = .5, keywidth = .75, title.hjust=0, override.aes = list(shape = NA, size = 2* point_size)),
-           linetype = guide_legend(title=NULL))
+    guides(colour = legend_guide, shape = legend_guide, linetype = guide_legend(title=NULL))
+
+  if ( markers ) {
+    line_df <- data.frame(algorithm = result$algorithm, x = result$instance, y = result$ratio)
+    running_time <- add_markers(running_time, sparse_markers(line_df, n = marker_count, x_range = c(1, num_instances)),
+                                latex_export)
+  }
 
   if (latex_export && !hide_y_axis_title) {
     running_time <- running_time + theme(axis.title.y = element_text(margin = margin(t = 0, r = -12, b = 0, l = 0)))

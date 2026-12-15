@@ -18,6 +18,8 @@ setup(
   tex_export = F,          # T: tikz (.tex) for the paper, F: svg
   text_width = 6.8,        # text width of the paper (inches): width = "full" / "half"
   pointsize = 9,           # font size of the paper
+  # markers = T,           # additionally distinguish algorithms by marker shapes (performance profiles,
+  #                        # relative running times, legends)
   # epsilon = 0.03,        # only use these epsilon values (default: all, files without epsilon column: 0.03)
   # timelimit = 3600,
   # graphclass_rules = list(rhg = "rhg", rmat = "rmat"),   # adds column graphclass (regex or graph names)
@@ -28,7 +30,7 @@ setup(
 ############## SETUP DATA FRAMES ##############
 
 # read_data(file(s), name(s), color = palette index (default: next free color), ...)
-read_data("default.csv", "Mt-KaHyPar-D", color = 1)
+read_data("default.csv", "Mt-KaHyPar-D", color = 1)                # optional: shape = index into cfg$shapes
 read_data("quality.csv", c("Mt-KaHyPar-Q", "Quality"), color = 2)  # registered under two names
 # read_data("hg.csv", "Without tag column", tag = "hg")             # set the tag manually
 # read_data(c(hg = "x-hg.csv", irregular = "x-irregular.csv"), "X") # one file per tag

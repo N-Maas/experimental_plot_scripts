@@ -36,6 +36,14 @@ instance (graph, k, epsilon, num_threads, tag) and registers the result under th
 - **Validity**: as before, `timeout`, `failed`, `infeasible` and `invalid` columns; objectives of
   imbalanced/failed/timed out runs are invalidated.
 
+## Colors and markers
+
+Each algorithm gets a color (`color =` palette index or color string, default: next unused color).
+With `setup(markers = T)`, algorithms are additionally distinguished by marker shapes (`shape =`
+index into `cfg$shapes`, default: next unused shape) in performance profiles, relative running time
+plots and legends. A few markers are placed on each line (`cfg$marker_count`), shifted per
+algorithm so that they do not overlap. The option can also be set per plot (`markers = T`).
+
 ## Plot sizes
 
 Sizes are given for the tikz output (inches); `width` is `"full"` (`text_width`), `"half"`,

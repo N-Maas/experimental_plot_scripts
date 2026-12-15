@@ -12,13 +12,16 @@
 # titles:     show the group labels as panel titles
 # legend:     add a common legend below the panels (legend_data: algorithms shown in the legend,
 #             default: all algorithms of `data`)
+# markers:    use marker shapes (only for create_fn that support them, e.g. performance profiles)
 # inner_y_titles / inner_x_titles: show the axis titles also for panels that are not in the first
 #             column / that have another panel below them
 # Panels are aligned with patchwork, so no manual width correction is necessary.
 
 create_combined <- function(create_fn, data, groups = NULL, ncol = NULL, titles = F, legend = T,
                             legend_data = NULL, legend_cols = NULL, inner_y_titles = F,
-                            inner_x_titles = F, latex_export = cfg$tex_export, ...) {
+                            inner_x_titles = F, markers = cfg$markers, latex_export = cfg$tex_export, ...) {
+  markers <- markers && "markers" %in% names(formals(create_fn))
+  marker_arg <- if ("markers" %in% names(formals(create_fn))) list(markers = markers) else list()
   if (is.null(groups)) {
     tags <- unique(unlist(lapply(data, function(d) unique(d$tag))))
     groups <- setNames(as.list(tags), tags)
@@ -29,10 +32,10 @@ create_combined <- function(create_fn, data, groups = NULL, ncol = NULL, titles 
   plots <- list()
   for (i in seq_along(groups)) {
     col <- (i - 1) %% ncol + 1
-    plot <- create_fn(data, tags = groups[[i]], legend = F,
-                      hide_y_title = !inner_y_titles && col > 1,
-                      hide_x_title = !inner_x_titles && i + ncol <= length(groups),
-                      latex_export = latex_export, ...)
+    plot <- do.call(create_fn, c(list(data, tags = groups[[i]], legend = F,
+                                      hide_y_title = !inner_y_titles && col > 1,
+                                      hide_x_title = !inner_x_titles && i + ncol <= length(groups),
+                                      latex_export = latex_export), marker_arg, list(...)))
     if (titles) {
       plot <- plot + ggtitle(names(groups)[[i]])
     }
@@ -47,7 +50,7 @@ create_combined <- function(create_fn, data, groups = NULL, ncol = NULL, titles 
   }
   # The legend is stacked below the panels when drawing (see combined_grob). Using a patchwork row
   # for the legend instead would lose the fixed aspect ratio, so the height could not be computed.
-  legend_grob <- create_legend(legend_data, legend_cols, latex_export = latex_export)
+  legend_grob <- create_legend(legend_data, legend_cols, latex_export = latex_export, markers = markers)
   return(structure(list(panels = panels, legend = legend_grob), class = "combined_plot"))
 }
 

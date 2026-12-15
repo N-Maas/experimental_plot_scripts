@@ -26,6 +26,8 @@ reset_config <- function() {
   cfg$column_width <- NULL         # width = "half"; defaults to text_width / 2
   cfg$svg_scale <- 2               # svg sizes are the tikz sizes multiplied by this
   cfg$default_aspect <- 0.75       # height / width for plots without fixed aspect ratio
+  cfg$markers <- FALSE             # additionally distinguish algorithms by marker shapes (where supported)
+  cfg$marker_count <- 5            # number of markers per line
 
   # data
   cfg$timelimit <- 3600
@@ -43,8 +45,10 @@ reset_config <- function() {
 
   # algorithm registry
   cfg$palette <- default_palette()
+  cfg$shapes <- default_shapes()
   assign("palette", cfg$palette, envir = .GlobalEnv)
   assign("algo_color_mapping", character(0), envir = .GlobalEnv)
+  assign("algo_shape_mapping", numeric(0), envir = .GlobalEnv)
   assign("algo_data_mapping", list(), envir = .GlobalEnv)
 }
 
