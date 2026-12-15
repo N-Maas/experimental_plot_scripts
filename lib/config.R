@@ -27,7 +27,8 @@ reset_config <- function() {
   cfg$svg_scale <- 2               # svg sizes are the tikz sizes multiplied by this
   cfg$default_aspect <- 0.75       # height / width for plots without fixed aspect ratio
   cfg$markers <- FALSE             # additionally distinguish algorithms by marker shapes (where supported)
-  cfg$marker_count <- 5            # number of markers per line
+  cfg$marker_count <- 8            # number of markers per line
+  cfg$marker_gap <- 0.016          # gap in the line around a marker (radius, relative to the panel width; 0: none)
   cfg$marker_linetypes <- TRUE     # with markers: also use different line types
 
   # data

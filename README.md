@@ -42,8 +42,9 @@ Each algorithm gets a color (`color =` palette index or color string, default: n
 With `setup(markers = T)`, algorithms are additionally distinguished by marker shapes and line
 types in performance profiles, relative running time plots and legends (`shape =` / `linetype =`
 index into `cfg$shapes` / `cfg$linetypes`, default: next unused one). A few markers are placed on
-each line (`cfg$marker_count`), shifted per algorithm so that they do not overlap, with a small gap
-in the lines around them; non-filled shapes are drawn with a bolder outline and a white fill.
+each line (`cfg$marker_count`), shifted per algorithm so that they do not overlap. The line of an
+algorithm has a small gap around its own markers (`cfg$marker_gap`, other lines are not affected);
+non-filled shapes are drawn with a bolder outline and a white fill.
 `setup(marker_linetypes = F)` keeps solid lines. The option can also be set per plot (`markers = T`).
 
 ## Plot sizes

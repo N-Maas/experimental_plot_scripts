@@ -167,8 +167,8 @@ grob_as_ggplot <- function(grob) {
 # algorithms by marker shapes and line types (global algo_shape_mapping / algo_linetype_mapping,
 # analogous to algo_color_mapping). As the lines consist of many points, only a few markers are
 # placed on each line, at regular x positions that are shifted for each algorithm so that markers of
-# different algorithms do not overlap. A white dot below each marker leaves a small gap in the
-# lines around it, and non-filled shapes are drawn with a bolder outline.
+# different algorithms do not overlap. The line of an algorithm is interrupted around its own
+# markers (see gapped_lines), and non-filled shapes are drawn with a bolder outline.
 
 # filled shapes first, then shapes with white fill (21-25: lines do not cross them), then line shapes
 default_shapes <- function() {
@@ -228,13 +228,9 @@ sparse_markers <- function(df, n = 5, x_range = range(df$x)) {
   return(result)
 }
 
-# Adds the markers (with the gap around them) and the shape scale.
-add_markers <- function(plot, markers_df, latex_export = F, size = plot_marker_size(latex_export), gap = T) {
+# Adds the markers and the shape scale.
+add_markers <- function(plot, markers_df, latex_export = F, size = plot_marker_size(latex_export)) {
   markers_df$stroke <- marker_strokes(markers_df$algorithm, latex_export)
-  if ( gap ) {
-    plot <- plot + geom_point(data = markers_df, aes(x = x, y = y), shape = 16, colour = "white",
-                              size = 1.7 * size, inherit.aes = F)
-  }
   return(plot +
     geom_point(data = markers_df, aes(x = x, y = y, color = algorithm, shape = algorithm, stroke = stroke),
                size = size, fill = "white", inherit.aes = F) +
@@ -256,4 +252,120 @@ algorithm_guides <- function(legend_guide_args, markers = F, algorithms = NULL, 
   }
   legend_guide <- do.call(guide_legend, legend_guide_args)
   return(guides(colour = legend_guide, shape = legend_guide, linetype = legend_guide))
+}
+
+# Removes the parts of a polyline (u, v) within distance r of the points (mu, mv).
+# Returns a list of pieces (each a list with u and v).
+split_polyline <- function(u, v, mu, mv, r) {
+  pieces <- list()
+  cu <- c()
+  cv <- c()
+  finish <- function() {
+    if (length(cu) >= 2) {
+      pieces[[length(pieces) + 1]] <<- list(u = cu, v = cv)
+    }
+    cu <<- c()
+    cv <<- c()
+  }
+  if (length(u) < 2) {
+    return(pieces)
+  }
+  for (k in 1:(length(u) - 1)) {
+    pu <- u[[k]]
+    pv <- v[[k]]
+    du <- u[[k + 1]] - pu
+    dv <- v[[k + 1]] - pv
+    kept <- list(c(0, 1))
+    near <- which(min(pu, pu + du) - r <= mu & mu <= max(pu, pu + du) + r &
+                  min(pv, pv + dv) - r <= mv & mv <= max(pv, pv + dv) + r)
+    for (j in near) {
+      # intersection of the segment p + t * d (t in [0, 1]) with the circle around marker j
+      a <- du^2 + dv^2
+      b <- 2 * (du * (pu - mu[[j]]) + dv * (pv - mv[[j]]))
+      c0 <- (pu - mu[[j]])^2 + (pv - mv[[j]])^2 - r^2
+      if (a == 0) {
+        removed <- if (c0 < 0) c(0, 1) else NULL
+      } else {
+        disc <- b^2 - 4 * a * c0
+        removed <- if (disc > 0) c((-b - sqrt(disc)) / (2 * a), (-b + sqrt(disc)) / (2 * a)) else NULL
+      }
+      if (is.null(removed) || removed[[1]] >= 1 || removed[[2]] <= 0) {
+        next
+      }
+      new_kept <- list()
+      for (iv in kept) {
+        if (iv[[1]] < min(iv[[2]], removed[[1]])) new_kept[[length(new_kept) + 1]] <- c(iv[[1]], min(iv[[2]], removed[[1]]))
+        if (max(iv[[1]], removed[[2]]) < iv[[2]]) new_kept[[length(new_kept) + 1]] <- c(max(iv[[1]], removed[[2]]), iv[[2]])
+      }
+      kept <- new_kept
+    }
+    if (length(kept) == 0) {
+      finish()
+      next
+    }
+    for (iv in kept) {
+      if (iv[[1]] > 0) {
+        finish()
+      }
+      if (length(cu) == 0) {
+        cu <- c(cu, pu + iv[[1]] * du)
+        cv <- c(cv, pv + iv[[1]] * dv)
+      }
+      cu <- c(cu, pu + iv[[2]] * du)
+      cv <- c(cv, pv + iv[[2]] * dv)
+      if (iv[[2]] < 1) {
+        finish()
+      }
+    }
+  }
+  finish()
+  return(pieces)
+}
+
+# Interrupts the line of each algorithm around its own markers (lines of other algorithms are not
+# affected). The distances are computed in panel coordinates (panel width = 1), described by
+# `frame`: list(x_range, y_range (in transformed coordinates, i.e. the visible range of the panel),
+# aspect (height / width of the panel), y_trans / y_inv (transformation of the y axis, e.g. log2)).
+# line_df / markers_df: columns algorithm, x, y. Returns columns algorithm, x, y, piece.
+gapped_lines <- function(line_df, markers_df, radius, frame) {
+  y_trans <- if (is.null(frame$y_trans)) identity else frame$y_trans
+  y_inv <- if (is.null(frame$y_inv)) identity else frame$y_inv
+  x_width <- frame$x_range[[2]] - frame$x_range[[1]]
+  y_height <- frame$y_range[[2]] - frame$y_range[[1]]
+  to_u <- function(x) (x - frame$x_range[[1]]) / x_width
+  to_v <- function(y) (y_trans(y) - frame$y_range[[1]]) / y_height * frame$aspect
+  from_u <- function(u) u * x_width + frame$x_range[[1]]
+  from_v <- function(v) y_inv(v / frame$aspect * y_height + frame$y_range[[1]])
+
+  algos <- if (is.factor(line_df$algorithm)) levels(line_df$algorithm) else unique(line_df$algorithm)
+  result <- list()
+  for (algo in algos) {
+    line <- line_df[line_df$algorithm == algo,]
+    line <- line[order(line$x),]  # same order as geom_line (order is stable)
+    u <- to_u(line$x)
+    v <- to_v(line$y)
+    valid <- is.finite(u) & is.finite(v)
+    m <- markers_df[markers_df$algorithm == algo,]
+    pieces <- split_polyline(u[valid], v[valid], to_u(m$x), to_v(m$y), radius)
+    for (piece in pieces) {
+      result[[length(result) + 1]] <- data.frame(algorithm = algo, x = from_u(piece$u), y = from_v(piece$v),
+                                                 piece = length(result) + 1)
+    }
+  }
+  result <- do.call(rbind, result)
+  result$algorithm <- factor(result$algorithm, levels = algos)
+  return(result)
+}
+
+# Line layer for the algorithms: with markers and gap > 0, the lines are interrupted around the
+# markers (gap: radius relative to the panel width), see gapped_lines.
+algorithm_lines <- function(line_df, markers_df, linetypes, linewidth, gap, frame) {
+  if ( is.null(markers_df) || gap <= 0 ) {
+    mapping <- if (linetypes) aes(x = x, y = y, color = algorithm, linetype = algorithm) else aes(x = x, y = y, color = algorithm)
+    return(geom_line(data = line_df, mapping = mapping, linewidth = linewidth, inherit.aes = F))
+  }
+  df <- gapped_lines(line_df, markers_df, gap, frame)
+  mapping <- if (linetypes) aes(x = x, y = y, color = algorithm, linetype = algorithm, group = piece)
+             else aes(x = x, y = y, color = algorithm, group = piece)
+  return(geom_path(data = df, mapping = mapping, linewidth = linewidth, inherit.aes = F))
 }

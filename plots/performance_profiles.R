@@ -20,7 +20,8 @@ performance_plot <- function(dataframes,
                             small_size = F,
                             sparse_ticks = F,
                             markers = F,
-                            marker_count = 5,
+                            marker_count = 8,
+                            marker_gap = 0.016,
                             linetypes = markers) {
   
   # Compute Performance Profile Plots
@@ -45,6 +46,7 @@ performance_plot <- function(dataframes,
                                               sparse_ticks = sparse_ticks,
                                               markers = markers,
                                               marker_count = marker_count,
+                                              marker_gap = marker_gap,
                                               linetypes = linetypes) 
   return(plot_km1_quality)
 }
@@ -96,7 +98,8 @@ performanceProfilePlot = function(profile_plots,
                                   small_size = F,
                                   sparse_ticks = F,
                                   markers = F,
-                                  marker_count = 5,
+                                  marker_count = 8,
+                                  marker_gap = 0.016,
                                   linetypes = markers) {
   if ( ( show_infeasible_tick | show_timeout_tick ) & length(widths) < 4  ) {
     widths <- c(widths,1)
@@ -179,8 +182,17 @@ performanceProfilePlot = function(profile_plots,
     geom_vline(aes(xintercept=plotted_tau(1.75, worst_ratio, widths)), colour="grey", linetype="11", size=.5)
   
   
+  markers_df <- NULL
+  if ( markers ) {
+    line_df <- data.frame(algorithm = profile_plots$algorithm, x = profile_plots$plotted_tau, y = profile_plots$rho)
+    markers_df <- sparse_markers(line_df, n = marker_count, x_range = c(0, sum(widths[1:3])))
+    # visible area of the panel (x: scale limits without expansion, y: coord limits with default expansion)
+    line_frame <- list(x_range = c(-0.02, x_limit), y_range = c(-0.05, 1.05), aspect = 2/(1+sqrt(5)))
+  }
+
   p = p + geom_blank(data = profile_plots, aes(color=algorithm)) +
-    (if (linetypes) geom_line(aes(color=algorithm, linetype=algorithm), size=2*plot_line_size(latex_export))
+    (if (markers) algorithm_lines(line_df, markers_df, linetypes, 2*plot_line_size(latex_export), marker_gap, line_frame)
+     else if (linetypes) geom_line(aes(color=algorithm, linetype=algorithm), size=2*plot_line_size(latex_export))
      else geom_line(aes(color=algorithm),size=2*plot_line_size(latex_export))) +
     theme_bw(base_size = 10) +
     expand_limits(y=c(0.0,1.0)) +
@@ -200,8 +212,6 @@ performanceProfilePlot = function(profile_plots,
     p = p + linetype_scale()
   }
   if ( markers ) {
-    line_df <- data.frame(algorithm = profile_plots$algorithm, x = profile_plots$plotted_tau, y = profile_plots$rho)
-    markers_df <- sparse_markers(line_df, n = marker_count, x_range = c(0, sum(widths[1:3])))
     p = add_markers(p, markers_df, latex_export)
   }
   

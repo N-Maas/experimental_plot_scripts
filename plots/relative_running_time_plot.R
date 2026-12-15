@@ -25,7 +25,8 @@ relative_running_time_plot <- function(dataframes,
                                        small_ticks = F,
                                        small_size = F,
                                        markers = F,
-                                       marker_count = 5,
+                                       marker_count = 8,
+                                       marker_gap = 0.016,
                                        linetypes = markers) {
   # Set all running times of invalid results of the reference algorithm to infinity
   relative_to <- relative_to %>% mutate(avg_time = ifelse(timeout == T, Inf, avg_time))
@@ -191,10 +192,31 @@ relative_running_time_plot <- function(dataframes,
   if ( !markers ) {
     running_time <- running_time + geom_point(size = point_size)
   }
-  if ( linetypes ) {
-    running_time <- running_time + geom_line(aes(linetype = algorithm), size = line_size) + linetype_scale()
+  if ( markers ) {
+    line_df <- data.frame(algorithm = result$algorithm, x = result$instance, y = result$ratio)
+    markers_df <- sparse_markers(line_df, n = marker_count, x_range = c(1, num_instances))
+    # visible area of the panel (scales with default/explicit expansion)
+    x_range <- c(1 - 0.05 * (num_instances - 1), num_instances + 0.07 * (num_instances - 1))
+    if ( use_linear_scale ) {
+      y_lim <- range(y_linear_breaks)
+      y_trans <- identity
+      y_inv <- identity
+    } else {
+      y_trans <- function(y) log(y, base)
+      y_inv <- function(v) base^v
+      y_lim <- log(range(y_breaks), base)
+    }
+    y_range <- y_lim + c(-0.05, 0.05) * (y_lim[[2]] - y_lim[[1]])
+    line_frame <- list(x_range = x_range, y_range = y_range, aspect = 2/(1+sqrt(5)), y_trans = y_trans, y_inv = y_inv)
+    running_time <- running_time + geom_blank() +  # the scales are trained on the full data
+      algorithm_lines(line_df, markers_df, linetypes, line_size, marker_gap, line_frame)
+  } else if ( linetypes ) {
+    running_time <- running_time + geom_line(aes(linetype = algorithm), size = line_size)
   } else {
     running_time <- running_time + geom_line(size = line_size)
+  }
+  if ( linetypes ) {
+    running_time <- running_time + linetype_scale()
   }
   running_time <- running_time + 
     geom_hline(yintercept = 1, size = point_size, linetype = "dashed") +
@@ -206,9 +228,7 @@ relative_running_time_plot <- function(dataframes,
     algorithm_guides(guide_args, markers, levels(droplevels(as.factor(result$algorithm))), latex_export)
 
   if ( markers ) {
-    line_df <- data.frame(algorithm = result$algorithm, x = result$instance, y = result$ratio)
-    running_time <- add_markers(running_time, sparse_markers(line_df, n = marker_count, x_range = c(1, num_instances)),
-                                latex_export)
+    running_time <- add_markers(running_time, markers_df, latex_export)
   }
 
   if (latex_export && !hide_y_axis_title) {

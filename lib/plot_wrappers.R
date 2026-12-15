@@ -92,6 +92,7 @@ create_performance_profile <- function(data, objective = "avg_km1", tags = c(), 
                           sparse_ticks = latex_export,
                           markers = markers,
                           marker_count = marker_count,
+                          marker_gap = cfg$marker_gap,
                           linetypes = markers && cfg$marker_linetypes,
                           ...))
 }
@@ -180,6 +181,7 @@ create_relative_running_time <- function(data, relative_to, tags = c(), gclass =
                                     small_size = F,
                                     markers = markers,
                                     marker_count = marker_count,
+                                    marker_gap = cfg$marker_gap,
                                     linetypes = markers && cfg$marker_linetypes,
                                     ...)
   if (latex_export && !hide_y_title) {
