@@ -37,10 +37,10 @@ printTable <- function(data, tags = c(), objective = "avg_km1") {
   filtered <- lapply(filtered, function(d) d[ok,])
 
   baseline <- filtered[[1]]
-  base_time <- gm_mean(time_with_timeouts(baseline), na.rm = T)
+  base_time <- get_gmean_time(baseline)
   for (i in seq_along(filtered)) {
     tmp_df <- filtered[[i]]
-    mean_time <- gm_mean(time_with_timeouts(tmp_df), na.rm = T)
+    mean_time <- get_gmean_time(tmp_df)
     solved_instances <- 100 * sum(!tmp_df$infeasible, na.rm = T) / nrow(tmp_df)
     common_solved <- (!tmp_df$infeasible) & (!baseline$infeasible)
     common_solved <- common_solved %in% TRUE

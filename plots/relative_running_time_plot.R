@@ -184,39 +184,25 @@ relative_running_time_plot <- function(dataframes,
   }
   style <- resolve_line_style(line_style, markers)
   guide_args <- list(title=NULL, ncol = legend_col, label.theme = element_text(size = legend_text_size(T,F)),
-                     byrow = F,keyheight = .5, keywidth = .75 * (if (style$plain) 1 else 2), title.hjust=0)
-  # the points of the individual instances are only drawn with solid lines and without markers
-  # (they would hide the line types)
-  dense_points <- !markers && style$plain
-  if ( dense_points ) {
+                     byrow = F,keyheight = .5, keywidth = .75 * line_key_scale(style, 2), title.hjust=0)
+  if ( !markers && style$plain ) {
+    # points of the individual instances (only with solid lines, they would hide markers and line types)
     guide_args$override.aes <- list(shape = NA, size = 2* point_size)
-  }
-  if ( dense_points ) {
-    running_time <- running_time + geom_point(size = point_size)
-  }
-  if ( markers ) {
-    line_df <- data.frame(algorithm = result$algorithm, x = result$instance, y = result$ratio)
-    markers_df <- sparse_markers(line_df, n = marker_count, x_range = c(1, num_instances))
-    # visible area of the panel (scales with default/explicit expansion)
-    x_range <- c(1 - 0.05 * (num_instances - 1), num_instances + 0.07 * (num_instances - 1))
-    if ( use_linear_scale ) {
-      y_lim <- range(y_linear_breaks)
-      y_trans <- identity
-      y_inv <- identity
-    } else {
-      y_trans <- function(y) log(y, base)
-      y_inv <- function(v) base^v
-      y_lim <- log(range(y_breaks), base)
-    }
-    y_range <- y_lim + c(-0.05, 0.05) * (y_lim[[2]] - y_lim[[1]])
-    line_frame <- list(x_range = x_range, y_range = y_range, aspect = 2/(1+sqrt(5)), y_trans = y_trans, y_inv = y_inv)
-    running_time <- running_time + geom_blank() +  # the scales are trained on the full data
-      algorithm_line_layers(line_df, markers_df, style, line_size, marker_gap, line_frame, latex_export)
-  } else if ( style$plain ) {
-    running_time <- running_time + geom_line(size = line_size)
+    running_time <- running_time + geom_point(size = point_size) + geom_line(size = line_size)
   } else {
     line_df <- data.frame(algorithm = result$algorithm, x = result$instance, y = result$ratio)
-    running_time <- running_time + algorithm_line_layers(line_df, NULL, style, line_size)
+    markers_df <- NULL
+    line_frame <- NULL
+    if ( markers ) {
+      markers_df <- sparse_markers(line_df, n = marker_count, x_range = c(1, num_instances))
+      # visible area of the panel (scales with default/explicit expansion)
+      y_trans <- scales::as.transform(if (use_linear_scale) "identity" else trans)
+      y_lim <- y_trans$transform(range(if (use_linear_scale) y_linear_breaks else y_breaks))
+      line_frame <- list(x_range = c(1, num_instances) + c(-0.05, 0.07) * (num_instances - 1),
+                         y_range = scales::expand_range(y_lim, mul = 0.05), y_trans = y_trans)
+    }
+    running_time <- running_time + geom_blank() +  # the scales are trained on the full data
+      algorithm_line_layers(line_df, markers_df, style, line_size, marker_gap, line_frame, latex_export)
   }
   running_time <- running_time + 
     geom_hline(yintercept = 1, size = point_size, linetype = "dashed") +

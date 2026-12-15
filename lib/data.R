@@ -48,7 +48,8 @@ read_raw <- function(files, tag = NULL, time = "totalPartitionTime", filter = NU
                      k = cfg$k, k_values = cfg$k_values, epsilon = cfg$epsilon) {
   parts <- list()
   for (i in seq_along(files)) {
-    input <- read.csv(resolve_path(files[[i]]), header = TRUE)
+    # fread is much faster than read.csv for large files (same column names and types)
+    input <- as.data.frame(fread(resolve_path(files[[i]]), check.names = TRUE, integer64 = "double"))
     if (!is.null(names(files)) && names(files)[[i]] != "") {
       input$tag <- names(files)[[i]]
     }
@@ -99,9 +100,10 @@ read_data <- function(files, alg_names, color = NULL, shape = NULL, linetype = N
   result <- aggreg_data(input, timelimit = timelimit, epsilon = epsilon, aggreg = aggreg)
   result <- add_graphclass(result)
 
+  # all names share the same style
   color_value <- resolve_color(color)
-  shape_value <- resolve_shape(shape)
-  linetype_value <- resolve_linetype(linetype)
+  shape_value <- resolve_style(shape, cfg$shapes, algo_shape_mapping)
+  linetype_value <- resolve_style(linetype, cfg$linetypes, algo_linetype_mapping)
   for (name in alg_names) {
     register_algorithm(name, result, color_value, shape_value, linetype_value)
   }
@@ -110,76 +112,42 @@ read_data <- function(files, alg_names, color = NULL, shape = NULL, linetype = N
 }
 
 # Raw (non-aggregated) data with the same preprocessing as read_data
-read_data_no_aggreg <- function(files, ...) {
-  return(read_raw(files, ...))
+read_data_no_aggreg <- read_raw
+
+# Style (color, shape or line type) from `pool`: a number is an index into the pool, other values
+# are used as is (e.g. a color string); NULL picks the first value that `mapping` does not use yet.
+resolve_style <- function(value, pool, mapping) {
+  if (is.null(value)) {
+    free <- setdiff(pool, unname(mapping))
+    return(if (length(free) > 0) free[[1]] else pool[[(length(mapping) %% length(pool)) + 1]])
+  }
+  return(if (is.numeric(value)) pool[[value]] else value)
 }
 
 resolve_color <- function(color) {
-  if (is.null(color)) {
-    used <- unname(algo_color_mapping)
-    free <- cfg$palette[!(cfg$palette %in% used)]
-    return(if (length(free) > 0) free[[1]] else cfg$palette[[(length(used) %% length(cfg$palette)) + 1]])
-  }
-  if (is.numeric(color)) {
-    return(cfg$palette[[color]])
-  }
-  return(color)
+  return(resolve_style(color, cfg$palette, algo_color_mapping))
 }
 
-# shape: index into cfg$shapes or NULL for the next unused shape
-resolve_shape <- function(shape) {
-  if (is.null(shape)) {
-    used <- unname(algo_shape_mapping)
-    free <- cfg$shapes[!(cfg$shapes %in% used)]
-    return(if (length(free) > 0) free[[1]] else cfg$shapes[[(length(used) %% length(cfg$shapes)) + 1]])
-  }
-  return(cfg$shapes[[shape]])
+style_pools <- function() {
+  return(list(algo_color_mapping = cfg$palette, algo_shape_mapping = cfg$shapes,
+              algo_linetype_mapping = cfg$linetypes))
 }
 
-# shape: the shape value (pch), not an index
-set_shape <- function(name, shape) {
-  mapping <- unlist(algo_shape_mapping)
-  mapping[name] <- shape
-  assign("algo_shape_mapping", mapping, envir = .GlobalEnv)
-}
-
-# linetype: index into cfg$linetypes or NULL for the next unused line type
-resolve_linetype <- function(linetype) {
-  if (is.null(linetype)) {
-    used <- unname(algo_linetype_mapping)
-    free <- cfg$linetypes[!(cfg$linetypes %in% used)]
-    return(if (length(free) > 0) free[[1]] else cfg$linetypes[[(length(used) %% length(cfg$linetypes)) + 1]])
-  }
-  return(cfg$linetypes[[linetype]])
-}
-
-set_linetype <- function(name, linetype) {
-  mapping <- unlist(algo_linetype_mapping)
-  mapping[name] <- linetype
-  assign("algo_linetype_mapping", mapping, envir = .GlobalEnv)
-}
-
-set_color <- function(name, color) {
-  mapping <- unlist(algo_color_mapping)
-  mapping[name] <- resolve_color(color)
-  assign("algo_color_mapping", mapping, envir = .GlobalEnv)
-}
-
-# Registers data (and color/shape) under the given name; data$algorithm is set to the name.
-# color: see resolve_color; shape / linetype: shape value (pch) / line type or NULL (keeps the value
-# of an algorithm that is registered again, otherwise the next unused one)
+# Registers data under the given name; data$algorithm is set to the name.
+# color / shape / linetype: the actual values (e.g. "#ff0000", 16, "22"), or NULL to keep the value
+# of an algorithm that is registered again (otherwise the next unused one)
 register_algorithm <- function(name, data, color = NULL, shape = NULL, linetype = NULL) {
   data$algorithm <- rep(name, nrow(data))
-  set_color(name, color)
-  if (!is.null(shape)) {
-    set_shape(name, shape)
-  } else if (!(name %in% names(algo_shape_mapping))) {
-    set_shape(name, resolve_shape(NULL))
-  }
-  if (!is.null(linetype)) {
-    set_linetype(name, linetype)
-  } else if (!(name %in% names(algo_linetype_mapping))) {
-    set_linetype(name, resolve_linetype(NULL))
+  values <- list(algo_color_mapping = color, algo_shape_mapping = shape, algo_linetype_mapping = linetype)
+  pools <- style_pools()
+  for (var in names(values)) {
+    mapping <- get(var, envir = .GlobalEnv)
+    value <- values[[var]]
+    if (is.null(value) && name %in% names(mapping)) {
+      next
+    }
+    mapping[name] <- if (is.null(value)) resolve_style(NULL, pools[[var]], mapping) else value
+    assign(var, mapping, envir = .GlobalEnv)
   }
   mapping <- algo_data_mapping
   if (name %in% names(mapping)) {
@@ -191,15 +159,15 @@ register_algorithm <- function(name, data, color = NULL, shape = NULL, linetype 
 }
 
 # Registers already registered data under another name (optionally with another color/shape/line
-# type; shape and line type are given as index into cfg$shapes / cfg$linetypes)
+# type, given as in read_data; default: the values of `existing`)
 add_alias <- function(existing, name, color = NULL, shape = NULL, linetype = NULL) {
-  data <- get_data(existing)[[1]]
-  if (is.null(color)) {
-    color <- algo_color_mapping[[existing]]
+  pools <- style_pools()
+  value <- function(v, var) {
+    mapping <- get(var, envir = .GlobalEnv)
+    return(if (is.null(v)) mapping[[existing]] else resolve_style(v, pools[[var]], mapping))
   }
-  shape_value <- if (is.null(shape)) algo_shape_mapping[[existing]] else resolve_shape(shape)
-  linetype_value <- if (is.null(linetype)) algo_linetype_mapping[[existing]] else resolve_linetype(linetype)
-  register_algorithm(name, data, color, shape_value, linetype_value)
+  register_algorithm(name, get_data(existing)[[1]], value(color, "algo_color_mapping"),
+                     value(shape, "algo_shape_mapping"), value(linetype, "algo_linetype_mapping"))
 }
 
 get_data <- function(algo_names) {
@@ -286,20 +254,4 @@ filterData <- function(data, tags = c(), gclass = "", k = NULL, k_values = NULL,
     filtered[[i]] <- f[do.call(order, unname(as.list(f[intersect(cfg$instance_cols, colnames(f))]))),]
   }
   return(filtered)
-}
-
-# Splits each data frame by tag (or another column). Returns a named list: group -> list of data
-# frames. `groups` is a named list: label -> tag(s); default: one group per occurring value.
-split_data <- function(data, groups = NULL, by = "tag") {
-  if (is.null(groups)) {
-    values <- unique(unlist(lapply(data, function(d) unique(d[[by]]))))
-    groups <- setNames(as.list(values), values)
-  }
-  result <- list()
-  for (label in names(groups)) {
-    subset <- lapply(data, function(d) d[d[[by]] %in% unlist(groups[[label]]),])
-    subset <- subset[sapply(subset, nrow) > 0]
-    result[[label]] <- subset
-  }
-  return(result)
 }

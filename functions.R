@@ -47,11 +47,14 @@ options(tikzDocumentDeclaration = "\\documentclass[twoside,leqno,twocolumn]{arti
 # all paths are relative to this file, so scripts can be run from anywhere
 local({
   script_dir <- if (!is.null(sys.frame(1)$ofile)) dirname(sys.frame(1)$ofile) else "."
+  # persistent cache of the LaTeX font metrics (the key includes the preamble), saves several
+  # seconds of LaTeX calls per script run
+  options(tikzMetricsDictionary = file.path(normalizePath(script_dir), ".tikzMetrics"))
   for (file in c("plots/plots_common.R", "plots/running_time_box_plot.R", "plots/relative_running_time_plot.R",
                  "plots/speed_up_plot.R", "plots/performance_profiles.R", "plots/tradeoff_plot.R",
                  "plots/pareto_plot.R", "plots/effectiveness_tests.R", "plots/running_time_shares.R",
                  "plots/percentage_of_best.R", "plots/histograms.R",
-                 "lib/config.R", "lib/aggregation.R", "lib/data.R", "lib/output.R",
+                 "lib/markers.R", "lib/config.R", "lib/aggregation.R", "lib/data.R", "lib/output.R",
                  "lib/plot_wrappers.R", "lib/combined.R", "lib/tables.R")) {
     source(file.path(script_dir, file), local = globalenv())
   }

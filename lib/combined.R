@@ -58,17 +58,22 @@ create_combined <- function(create_fn, data, groups = NULL, ncol = NULL, titles 
   }
   # The legend is stacked below the panels when drawing (see combined_grob). Using a patchwork row
   # for the legend instead would lose the fixed aspect ratio, so the height could not be computed.
-  legend_grob <- create_legend(legend_data, legend_cols, latex_export = latex_export, markers = markers,
-                               line_style = line_style)
-  return(structure(list(panels = panels, legend = legend_grob), class = "combined_plot"))
+  legend <- create_legend(legend_data, legend_cols, latex_export = latex_export, markers = markers,
+                          line_style = line_style)
+  return(structure(list(panels = panels, legend = legend), class = "combined_plot"))
 }
 
-# gtable with the panels and the legend below them (measured on the current device)
+# gtable with the panels and the legend below them (measured on the current device). The panels
+# and the legend height are kept as attributes for fitted_height (lib/output.R).
 combined_grob <- function(x) {
-  legend_height <- sum(convertHeight(x$legend$heights, "in", valueOnly = TRUE))
+  panels <- patchworkGrob(x$panels)
+  legend <- plot_grob(x$legend)
+  legend_height <- sum(convertHeight(legend$heights, "in", valueOnly = TRUE))
   g <- gtable::gtable(widths = unit(1, "null"), heights = unit.c(unit(1, "null"), unit(legend_height, "in")))
-  g <- gtable::gtable_add_grob(g, patchworkGrob(x$panels), t = 1, l = 1, name = "panels")
-  g <- gtable::gtable_add_grob(g, x$legend, t = 2, l = 1, name = "legend")
+  g <- gtable::gtable_add_grob(g, panels, t = 1, l = 1, name = "panels")
+  g <- gtable::gtable_add_grob(g, legend, t = 2, l = 1, name = "legend")
+  attr(g, "panels") <- panels
+  attr(g, "legend_height") <- legend_height
   return(g)
 }
 

@@ -54,9 +54,7 @@ performance_plot <- function(dataframes,
 performance_plot_legend <- function(dataframes, 
                                    legend_col = NULL,
                                    latex_export = F,
-                                   small_size = F,
-                                   markers = F,
-                                   line_style = "auto") {
+                                   small_size = F) {
   
   # Compute Performance Profile Plots
   worst_ratio <- computeWorstRatioForAllFiltered(dataframes, objective = "avg_km1", effectivenes_test = F)
@@ -73,12 +71,10 @@ performance_plot_legend <- function(dataframes,
                                               legend_col = legend_col,
                                               show_legend = T,
                                               latex_export = latex_export,
-                                              small_size = small_size,
-                                              markers = markers,
-                                              line_style = line_style) 
+                                              small_size = small_size) 
   
   leg <- extract_legend(plot_km1_quality)
-  return(grob_as_ggplot(leg))
+  return(ggdraw(leg))
 }
 
 performanceProfilePlot = function(profile_plots,
@@ -189,7 +185,7 @@ performanceProfilePlot = function(profile_plots,
   if ( markers ) {
     markers_df <- sparse_markers(line_df, n = marker_count, x_range = c(0, sum(widths[1:3])))
     # visible area of the panel (x: scale limits without expansion, y: coord limits with default expansion)
-    line_frame <- list(x_range = c(-0.02, x_limit), y_range = c(-0.05, 1.05), aspect = 2/(1+sqrt(5)))
+    line_frame <- list(x_range = c(-0.02, x_limit), y_range = scales::expand_range(c(0, 1), mul = 0.05))
   }
   separators <- list(geom_vline(aes(xintercept=plotted_tau(1.1, worst_ratio, widths)), colour="black", size=.5),
                      geom_vline(aes(xintercept=plotted_tau(2, worst_ratio, widths)), colour="black", size=.5))

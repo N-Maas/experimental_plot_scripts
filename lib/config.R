@@ -48,8 +48,9 @@ reset_config <- function() {
 
   # algorithm registry
   cfg$palette <- default_palette()
-  cfg$shapes <- default_shapes()
-  cfg$linetypes <- default_linetypes()
+  # filled shapes first, then shapes with white fill (21-25: lines do not cross them), then line shapes
+  cfg$shapes <- c(16, 17, 15, 18, 21, 22, 24, 23, 4, 8, 3, 25, 7, 9, 10, 12)
+  cfg$linetypes <- c("solid", "22", "11", "42", "6212", "2111", "44", "1343")
   assign("palette", cfg$palette, envir = .GlobalEnv)
   assign("algo_color_mapping", character(0), envir = .GlobalEnv)
   assign("algo_shape_mapping", numeric(0), envir = .GlobalEnv)

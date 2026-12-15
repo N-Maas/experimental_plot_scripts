@@ -24,8 +24,6 @@ agg_max <- function(x) suppressWarnings(max(x, na.rm = TRUE))
 agg_avg <- function(x) mean(x, na.rm = TRUE)
 agg_sd <- function(x) sd(x, na.rm = TRUE)
 agg_median <- function(x) median(x, na.rm = TRUE)
-agg_stat_functions <- list(min = quote(agg_min), avg = quote(agg_avg), max = quote(agg_max),
-                           sd = quote(agg_sd), median = quote(agg_median))
 
 # c("a", b = "c") -> list(a = "a", b = "c")
 named_columns <- function(cols) {
@@ -40,12 +38,13 @@ named_columns <- function(cols) {
   return(setNames(as.list(cols), result_names))
 }
 
+# The spec is a named list of summarise expressions (result name -> expression).
 make_aggreg <- function(min = NULL, avg = NULL, max = NULL, sd = NULL, median = NULL,
                         times = NULL, time_stats = c("avg"), derived = list(), base = NULL) {
   entries <- if (is.null(base)) list() else base$entries
   add_stat <- function(entries, stat, cols, suffix = "") {
     for (col in names(cols <- named_columns(cols))) {
-      entries[[paste0(stat, "_", col, suffix)]] <- list(stat = stat, column = cols[[col]])
+      entries[[paste0(stat, "_", col, suffix)]] <- call(paste0("agg_", stat), call("as.numeric", as.name(cols[[col]])))
     }
     return(entries)
   }
@@ -56,33 +55,13 @@ make_aggreg <- function(min = NULL, avg = NULL, max = NULL, sd = NULL, median = 
   for (stat in time_stats) {
     entries <- add_stat(entries, stat, times, suffix = "_time")
   }
-  for (name in names(derived)) {
-    entries[[name]] <- list(expr = derived[[name]])
-  }
+  entries[names(derived)] <- derived
   return(structure(list(entries = entries), class = "aggreg_spec"))
 }
 
-# Builds the summarise expressions for the columns available in `data`
+# The summarise expressions whose columns are available (all.vars ignores function names)
 aggreg_expressions <- function(spec, columns) {
-  exprs <- list()
-  skipped <- c()
-  for (name in names(spec$entries)) {
-    entry <- spec$entries[[name]]
-    if (!is.null(entry$expr)) {
-      expr <- entry$expr
-      if (all(all.vars(expr) %in% columns)) {
-        exprs[[name]] <- expr
-      } else {
-        skipped <- c(skipped, name)
-      }
-    } else if (entry$column %in% columns) {
-      exprs[[name]] <- call(as.character(agg_stat_functions[[entry$stat]]),
-                            call("as.numeric", as.name(entry$column)))
-    } else {
-      skipped <- c(skipped, name)
-    }
-  }
-  return(list(exprs = exprs, skipped = skipped))
+  return(Filter(function(expr) all(all.vars(expr) %in% columns), spec$entries))
 }
 
 aggregate_runs <- function(data, aggreg, group_cols) {
@@ -91,8 +70,7 @@ aggregate_runs <- function(data, aggreg, group_cols) {
     return(ddply(data, group_cols, aggreg))
   }
   stopifnot(inherits(aggreg, "aggreg_spec"))
-  built <- aggreg_expressions(aggreg, colnames(data))
-  exprs <- c(built$exprs, list(timeout = quote(all(as.logical(timeout))),
+  exprs <- c(aggreg_expressions(aggreg, colnames(data)), list(timeout = quote(all(as.logical(timeout))),
                                failed = quote(all(as.logical(failed)))))
   result <- data %>%
     group_by(across(all_of(group_cols))) %>%

@@ -30,7 +30,8 @@ algorithm_order <- function(data) {
 
 ############## Legend ##############
 
-# Legend (as gtable) for the given algorithms, in the style of the performance profiles.
+# Legend for the given algorithms, in the style of the performance profiles. The result is a
+# legend_plot; the legend is only extracted when it is drawn (text sizes depend on the device).
 # `data` is either a list of data frames or a vector of algorithm names.
 # standalone: use a non-negative margin (the default theme moves the legend towards the plot,
 #             which would cut it off in a separate file)
@@ -43,8 +44,9 @@ create_legend <- function(data, legend_cols = NULL, latex_export = cfg$tex_expor
     legend_cols <- length(names)
   }
   df <- data.frame(algorithm = factor(rep(names, each = 2), levels = names), x = rep(0:1, length(names)), y = 0)
+  markers_df <- if (markers) df[df$x == 0,] else NULL
   p <- ggplot(df, aes(x = x, y = y, color = algorithm)) +
-    algorithm_line_layers(df, NULL, style, 2 * plot_line_size(latex_export)) +
+    algorithm_line_layers(df, markers_df, style, 2 * plot_line_size(latex_export), latex_export = latex_export) +
     theme_bw(base_size = 10) +
     scale_color_manual(values = algo_color_mapping, drop = F, limits = force) +
     create_theme(latex_export, F, small_size, legend_position = "bottom", panel_grid_size = 0.5) +
@@ -52,14 +54,10 @@ create_legend <- function(data, legend_cols = NULL, latex_export = cfg$tex_expor
   guide_args <- list(title = NULL, ncol = legend_cols, byrow = F, keyheight = .7, keywidth = line_key_scale(style),
                      title.hjust = 0)
   p <- p + algorithm_guides(guide_args, markers, names, latex_export)
-  if (markers) {
-    p <- p + geom_point(aes(shape = algorithm), size = plot_marker_size(latex_export), fill = "white") +
-      scale_shape_manual(values = algo_shape_mapping, drop = F, limits = force)
-  }
   if (standalone) {
     p <- p + theme(legend.margin = margin(1, 0, 1, 0))
   }
-  return(extract_legend(p))
+  return(structure(list(plot = p), class = "legend_plot"))
 }
 
 plotLegend <- function(data, name, legend_cols = NULL, width = "full", height = NULL, markers = cfg$markers,
@@ -76,7 +74,8 @@ create_performance_profile <- function(data, objective = "avg_km1", tags = c(), 
                                        legend_cols = 2, widths = c(3, 2, 1, 0.75),
                                        show_infeasible_tick = T, show_timeout_tick = F,
                                        markers = cfg$markers, marker_count = cfg$marker_count,
-                                       line_style = cfg$line_style, latex_export = cfg$tex_export, ...) {
+                                       marker_gap = cfg$marker_gap, line_style = cfg$line_style,
+                                       latex_export = cfg$tex_export, ...) {
   filtered <- filter_for_plot(data, tags, gclass)
   return(performance_plot(filtered,
                           objective = objective,
@@ -91,7 +90,7 @@ create_performance_profile <- function(data, objective = "avg_km1", tags = c(), 
                           sparse_ticks = latex_export,
                           markers = markers,
                           marker_count = marker_count,
-                          marker_gap = cfg$marker_gap,
+                          marker_gap = marker_gap,
                           line_style = line_style,
                           ...))
 }
@@ -129,9 +128,7 @@ create_running_time <- function(data, tags = c(), gclass = "", time_col = "avg_t
   filtered <- filter_for_plot(data, tags, gclass)
   for (i in seq_along(filtered)) {
     f <- filtered[[i]]
-    f$avg_time <- f[[time_col]]
-    f$avg_time <- ifelse(f$timeout, timeout_time, f$avg_time)
-    f$avg_time <- ifelse(f$failed, NA, f$avg_time)
+    f$avg_time <- time_with_timeouts(f, time_col, timeout_time)
     f$infeasible <- f$failed | f$timeout | f$infeasible
     filtered[[i]] <- f
   }
@@ -158,7 +155,8 @@ create_relative_running_time <- function(data, relative_to, tags = c(), gclass =
                                          hide_x_title = F, hide_y_title = F, legend = !cfg$tex_export,
                                          sparsify_y_ticks = F, round_down_y_tick = F, y_desc = NULL,
                                          markers = cfg$markers, marker_count = cfg$marker_count,
-                                         line_style = cfg$line_style, latex_export = cfg$tex_export, ...) {
+                                         marker_gap = cfg$marker_gap, line_style = cfg$line_style,
+                                         latex_export = cfg$tex_export, ...) {
   filtered <- filter_for_plot(c(list(relative_to), data), tags, gclass)
   for (i in seq_along(filtered)) {
     filtered[[i]]$avg_time <- filtered[[i]][[time_col]]
@@ -180,7 +178,7 @@ create_relative_running_time <- function(data, relative_to, tags = c(), gclass =
                                     small_size = F,
                                     markers = markers,
                                     marker_count = marker_count,
-                                    marker_gap = cfg$marker_gap,
+                                    marker_gap = marker_gap,
                                     line_style = line_style,
                                     ...)
   if (latex_export && !hide_y_title) {
@@ -234,14 +232,11 @@ create_running_time_shares <- function(data, objectives, obj_names, tags = c(), 
   if (is.null(colors)) {
     colors <- seq_along(obj_names)
   }
-  old_mapping <- algo_color_mapping
-  on.exit(assign("algo_color_mapping", old_mapping, envir = .GlobalEnv))
   mapping <- c(Other = "grey60")
   for (i in seq_along(obj_names)) {
     mapping[obj_names[[i]]] <- resolve_color(colors[[i]])
   }
-  assign("algo_color_mapping", mapping, envir = .GlobalEnv)
-  return(running_time_share_plot_per_instance(df,
+  plot <- running_time_share_plot_per_instance(df,
                                               objectives = objectives,
                                               obj_names = obj_names,
                                               total_time = total_time,
@@ -252,7 +247,10 @@ create_running_time_shares <- function(data, objectives, obj_names, tags = c(), 
                                               small_size = F,
                                               to_latex = latex_export,
                                               x_breaks = x_breaks,
-                                              ...))
+                                              ...)
+  # the phases use their own colors instead of the algorithm colors
+  return(suppressMessages(plot + scale_color_manual(values = mapping, drop = F, limits = force) +
+                            scale_fill_manual(values = mapping, drop = F, limits = force)))
 }
 
 plotRunningTimeShares <- function(data, name, objectives, obj_names, width = "full", height = NULL, ...) {

@@ -15,6 +15,7 @@ run it from the repository root: `Rscript my_script.R`. Required packages: `inst
 | `lib/aggregation.R` | Aggregation of the runs of an instance (`make_aggreg`, `default_aggreg`, `aggreg_data`) |
 | `lib/data.R` | Reading result files (`read_data`, `get_data`, `add_alias`), instance filtering (`filterData`) |
 | `lib/output.R` | Writing plots with consistent sizes (`save_plot`) |
+| `lib/markers.R` | Marker shapes and line types for line plots (see below) |
 | `lib/plot_wrappers.R` | `create_*` (returns the plot) and `plot*` (writes it) for all plot types |
 | `lib/combined.R` | Several panels (e.g. one per tag) with a common legend (`plotCombined`) |
 | `lib/tables.R` | LaTeX table rows (`printTable`, `printTableRT`, `printTimeTable`) |
