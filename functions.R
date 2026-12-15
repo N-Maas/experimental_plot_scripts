@@ -44,6 +44,7 @@ source("plots/pareto_plot.R")
 source("plots/effectiveness_tests.R")
 source("plots/running_time_shares.R")
 source("plots/percentage_of_best.R")
+source("plots/histograms.R")
 
 
 csv_aggreg = function(df) data.frame(tag = df$tag[[1]],
@@ -64,6 +65,31 @@ csv_aggreg = function(df) data.frame(tag = df$tag[[1]],
                                      avg_time = mean(as.numeric(df$totalPartitionTime), na.rm=TRUE),
                                      timeout = all(as.logical(df$timeout)),
                                      failed = all(as.logical(df$failed)))
+
+
+timing_aggreg = function(df) data.frame(tag = df$tag[[1]],
+                                        min_km1 = min(df$km1, na.rm=TRUE),
+                                        avg_km1 = mean(df$km1, na.rm=TRUE),
+                                        #  sd_km1 = 1 + sd(df$km1, na.rm=TRUE) / mean(df$km1, na.rm=TRUE),
+                                        min_cut = min(df$cut, na.rm=TRUE),
+                                        avg_cut = mean(df$cut, na.rm=TRUE),
+                                        # avg_level_1_cut = mean(df$level_1_cut, na.rm=TRUE),
+                                        # avg_level_2_cut = mean(df$level_2_cut, na.rm=TRUE),
+                                        avg_initial_cut = mean(df$initial_cut, na.rm=TRUE),
+                                        avg_initial_km1 = mean(df$initial_km1, na.rm=TRUE),
+                                        #  sd_cut = 1 + sd(df$cut, na.rm=TRUE) / mean(df$cut, na.rm=TRUE),
+                                        min_imbalance = min(df$imbalance, na.rm=TRUE),
+                                        avg_imbalance = mean(df$imbalance, na.rm=TRUE),
+                                        min_total_time = min(as.numeric(df$totalPartitionTime), na.rm=TRUE),
+                                        avg_total_time = mean(as.numeric(df$totalPartitionTime), na.rm=TRUE),
+                                        avg_time = mean(as.numeric(df$totalPartitionTime), na.rm=TRUE),
+                                        avg_preprocessing_time = mean(as.numeric(df$preprocessing), na.rm=TRUE),
+                                        avg_coarsening_time = mean(as.numeric(df$coarsening), na.rm=TRUE),
+                                        avg_initial_partitioning_time = mean(as.numeric(df$initial_partitioning), na.rm=TRUE),
+                                        avg_refinement_time = mean(as.numeric(df$refinement - (df$rebalance + df$rebalance_lp + df$rebalance_fm)), na.rm=TRUE),
+                                        avg_rebalancing_time = mean(as.numeric(df$rebalance + df$rebalance_lp + df$rebalance_fm), na.rm=TRUE),
+                                        timeout = all(as.logical(df$timeout)),
+                                        failed = all(as.logical(df$failed)))
 
 csv_speed_up_aggreg = function(df) data.frame(min_km1 = min(df$km1, na.rm=TRUE),
                                      avg_km1 = mean(df$km1, na.rm=TRUE),

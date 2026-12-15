@@ -37,21 +37,26 @@ running_time_share_plot_per_instance <- function(data,
                                                  no_others = F,
                                                  small_ticks = F,
                                                  small_size = F,
-                                                 to_latex = F) {
+                                                 to_latex = F,
+                                                 x_breaks = T) {
   num_instances = nrow(data)
   data <- prepare_data_frame_for_running_time_shares(data, objectives, obj_names, total_time, order_obj)
   if ( no_others ) data <- data[data$variable != "Other",]
+  x_breaks_list <- if (x_breaks) seq(1, num_instances, by=1) else c()
+
+  # print(data[data$variable == "Rebalancing" & data$value > 30,])
   plot <- ggplot(data, aes(x=id, weight=value)) +
     geom_bar(aes(fill=variable)) +
     theme_bw(base_size = 10) +
-    scale_x_continuous(breaks = c(seq(0,num_instances,by = steps), num_instances), labels=NULL) +
+    scale_x_continuous(breaks = x_breaks_list, labels=NULL) +
     scale_y_continuous(breaks = c(0,10,20,30,40,50,60,70,80,90,100), limits = c(0,100.1)) +
     scale_color_manual(values=algo_color_mapping, drop = F, limits = force) +
     scale_fill_manual(values=algo_color_mapping, drop = F, limits = force) +
     labs(x = "Instances", y = "Share of Running Time [\\%]") +
     create_theme(to_latex, small_ticks, small_size, legend_position = legend_pos, x_axis_text_angle = 20, x_axis_text_hjust = 1) +
     theme(axis.text.x = element_blank()) +
-    guides(fill = guide_legend(title=NULL, ncol = legend_col, byrow = F,keyheight = .5, keywidth = .75, title.hjust=0),linetype = guide_legend(title=NULL))
+    # theme(legend.text = element_text(margin = margin(t = 5, b = 5, unit = "pt"))) +
+    guides(fill = guide_legend(title=NULL, ncol = legend_col, byrow = F, keyheight = .5, keywidth = .75, title.hjust=0), linetype = guide_legend(title=NULL))
   return(plot)
 }
 

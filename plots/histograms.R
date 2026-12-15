@@ -115,6 +115,6 @@ histogram_plots <- function(data,
   p <- plot_grid(plotlist = plots_per_metric,
                  ncol = 1,
                  align = "v",
-                 rel_heights = c(1, rep(0.9, length(name_list) - 1)))
+                 rel_heights = c(1, rep(0.916, length(name_list) - 1)))
   return(p)
 }

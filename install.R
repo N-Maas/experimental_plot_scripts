@@ -21,6 +21,7 @@ install.packages(c(
 , 'doSNOW'
 # , 'anchors'
 , 'reshape'
+, 'reshape2'
 , 'pracma'
 , 'varhandle'
 , 'stringi'
