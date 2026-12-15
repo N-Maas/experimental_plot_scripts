@@ -27,7 +27,7 @@ relative_running_time_plot <- function(dataframes,
                                        markers = F,
                                        marker_count = 8,
                                        marker_gap = 0.016,
-                                       linetypes = markers) {
+                                       line_style = "auto") {
   # Set all running times of invalid results of the reference algorithm to infinity
   relative_to <- relative_to %>% mutate(avg_time = ifelse(timeout == T, Inf, avg_time))
 
@@ -182,14 +182,16 @@ relative_running_time_plot <- function(dataframes,
     running_time <- running_time + 
       scale_y_continuous(trans = trans,breaks = y_breaks, labels = y_labels, limits = c(min(y_breaks), max(y_breaks)))
   }
+  style <- resolve_line_style(line_style, markers)
   guide_args <- list(title=NULL, ncol = legend_col, label.theme = element_text(size = legend_text_size(T,F)),
-                     byrow = F,keyheight = .5, keywidth = if (linetypes) 1.5 else .75, title.hjust=0)
-  if ( !markers ) {
+                     byrow = F,keyheight = .5, keywidth = .75 * (if (style$plain) 1 else 2), title.hjust=0)
+  # the points of the individual instances are only drawn with solid lines and without markers
+  # (they would hide the line types)
+  dense_points <- !markers && style$plain
+  if ( dense_points ) {
     guide_args$override.aes <- list(shape = NA, size = 2* point_size)
   }
-  # with markers, the lines are drawn without the points of the individual instances (they would
-  # hide the line types)
-  if ( !markers ) {
+  if ( dense_points ) {
     running_time <- running_time + geom_point(size = point_size)
   }
   if ( markers ) {
@@ -209,14 +211,12 @@ relative_running_time_plot <- function(dataframes,
     y_range <- y_lim + c(-0.05, 0.05) * (y_lim[[2]] - y_lim[[1]])
     line_frame <- list(x_range = x_range, y_range = y_range, aspect = 2/(1+sqrt(5)), y_trans = y_trans, y_inv = y_inv)
     running_time <- running_time + geom_blank() +  # the scales are trained on the full data
-      algorithm_lines(line_df, markers_df, linetypes, line_size, marker_gap, line_frame)
-  } else if ( linetypes ) {
-    running_time <- running_time + geom_line(aes(linetype = algorithm), size = line_size)
-  } else {
+      algorithm_line_layers(line_df, markers_df, style, line_size, marker_gap, line_frame, latex_export)
+  } else if ( style$plain ) {
     running_time <- running_time + geom_line(size = line_size)
-  }
-  if ( linetypes ) {
-    running_time <- running_time + linetype_scale()
+  } else {
+    line_df <- data.frame(algorithm = result$algorithm, x = result$instance, y = result$ratio)
+    running_time <- running_time + algorithm_line_layers(line_df, NULL, style, line_size)
   }
   running_time <- running_time + 
     geom_hline(yintercept = 1, size = point_size, linetype = "dashed") +
@@ -227,9 +227,6 @@ relative_running_time_plot <- function(dataframes,
     create_theme(latex_export, small_ticks, small_size, legend_position = legend_pos) +
     algorithm_guides(guide_args, markers, levels(droplevels(as.factor(result$algorithm))), latex_export)
 
-  if ( markers ) {
-    running_time <- add_markers(running_time, markers_df, latex_export)
-  }
 
   if (latex_export && !hide_y_axis_title) {
     running_time <- running_time + theme(axis.title.y = element_text(margin = margin(t = 0, r = -12, b = 0, l = 0)))

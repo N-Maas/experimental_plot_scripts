@@ -36,25 +36,22 @@ algorithm_order <- function(data) {
 #             which would cut it off in a separate file)
 # markers:    also show the marker shapes and line types (see setup(markers = T))
 create_legend <- function(data, legend_cols = NULL, latex_export = cfg$tex_export, small_size = F,
-                          standalone = F, markers = cfg$markers, linetypes = markers && cfg$marker_linetypes) {
+                          standalone = F, markers = cfg$markers, line_style = cfg$line_style) {
+  style <- resolve_line_style(line_style, markers)
   names <- if (is.character(data)) data else algorithm_order(data)
   if (is.null(legend_cols)) {
     legend_cols <- length(names)
   }
   df <- data.frame(algorithm = factor(rep(names, each = 2), levels = names), x = rep(0:1, length(names)), y = 0)
   p <- ggplot(df, aes(x = x, y = y, color = algorithm)) +
-    (if (linetypes) geom_line(aes(linetype = algorithm), linewidth = 2 * plot_line_size(latex_export))
-     else geom_line(linewidth = 2 * plot_line_size(latex_export))) +
+    algorithm_line_layers(df, NULL, style, 2 * plot_line_size(latex_export)) +
     theme_bw(base_size = 10) +
     scale_color_manual(values = algo_color_mapping, drop = F, limits = force) +
     create_theme(latex_export, F, small_size, legend_position = "bottom", panel_grid_size = 0.5) +
     theme(legend.text = element_text(size = legend_text_size(latex_export, small_size), margin = margin(l = 4, r = 8)))
-  guide_args <- list(title = NULL, ncol = legend_cols, byrow = F, keyheight = .7, keywidth = if (linetypes) 1.6 else 1,
+  guide_args <- list(title = NULL, ncol = legend_cols, byrow = F, keyheight = .7, keywidth = line_key_scale(style),
                      title.hjust = 0)
   p <- p + algorithm_guides(guide_args, markers, names, latex_export)
-  if (linetypes) {
-    p <- p + linetype_scale()
-  }
   if (markers) {
     p <- p + geom_point(aes(shape = algorithm), size = plot_marker_size(latex_export), fill = "white") +
       scale_shape_manual(values = algo_shape_mapping, drop = F, limits = force)
@@ -65,8 +62,10 @@ create_legend <- function(data, legend_cols = NULL, latex_export = cfg$tex_expor
   return(extract_legend(p))
 }
 
-plotLegend <- function(data, name, legend_cols = NULL, width = "full", height = NULL, markers = cfg$markers) {
-  save_plot(create_legend(data, legend_cols, standalone = T, markers = markers), paste0(name, "_legend"),
+plotLegend <- function(data, name, legend_cols = NULL, width = "full", height = NULL, markers = cfg$markers,
+                       line_style = cfg$line_style) {
+  save_plot(create_legend(data, legend_cols, standalone = T, markers = markers, line_style = line_style),
+            paste0(name, "_legend"),
             width = width, height = height)
 }
 
@@ -77,7 +76,7 @@ create_performance_profile <- function(data, objective = "avg_km1", tags = c(), 
                                        legend_cols = 2, widths = c(3, 2, 1, 0.75),
                                        show_infeasible_tick = T, show_timeout_tick = F,
                                        markers = cfg$markers, marker_count = cfg$marker_count,
-                                       latex_export = cfg$tex_export, ...) {
+                                       line_style = cfg$line_style, latex_export = cfg$tex_export, ...) {
   filtered <- filter_for_plot(data, tags, gclass)
   return(performance_plot(filtered,
                           objective = objective,
@@ -93,7 +92,7 @@ create_performance_profile <- function(data, objective = "avg_km1", tags = c(), 
                           markers = markers,
                           marker_count = marker_count,
                           marker_gap = cfg$marker_gap,
-                          linetypes = markers && cfg$marker_linetypes,
+                          line_style = line_style,
                           ...))
 }
 
@@ -102,15 +101,15 @@ create_performance_profile <- function(data, objective = "avg_km1", tags = c(), 
 #   include_legend = T:  includes the legend in the plot (always the case for svg output)
 plotFor <- function(data, name, tags = c(), type = c(""), separate_folders = F, legend = F,
                     include_legend = F, objective = "avg_km1", half = F, hide_x = F,
-                    width = "half", height = NULL, markers = cfg$markers, ...) {
+                    width = "half", height = NULL, markers = cfg$markers, line_style = cfg$line_style, ...) {
   if (legend) {
-    plotLegend(data, name, width = if (half) "half" else "full", markers = markers)
+    plotLegend(data, name, width = if (half) "half" else "full", markers = markers, line_style = line_style)
     return(invisible())
   }
   for (gclass in type) {
     plot <- create_performance_profile(data, objective = objective, tags = tags, gclass = gclass,
                                        hide_x_title = hide_x, legend = !cfg$tex_export | include_legend,
-                                       markers = markers, ...)
+                                       markers = markers, line_style = line_style, ...)
     file_name <- name
     if (separate_folders && gclass != "") {
       file_name <- file.path(gclass, name)
@@ -159,7 +158,7 @@ create_relative_running_time <- function(data, relative_to, tags = c(), gclass =
                                          hide_x_title = F, hide_y_title = F, legend = !cfg$tex_export,
                                          sparsify_y_ticks = F, round_down_y_tick = F, y_desc = NULL,
                                          markers = cfg$markers, marker_count = cfg$marker_count,
-                                         latex_export = cfg$tex_export, ...) {
+                                         line_style = cfg$line_style, latex_export = cfg$tex_export, ...) {
   filtered <- filter_for_plot(c(list(relative_to), data), tags, gclass)
   for (i in seq_along(filtered)) {
     filtered[[i]]$avg_time <- filtered[[i]][[time_col]]
@@ -182,7 +181,7 @@ create_relative_running_time <- function(data, relative_to, tags = c(), gclass =
                                     markers = markers,
                                     marker_count = marker_count,
                                     marker_gap = cfg$marker_gap,
-                                    linetypes = markers && cfg$marker_linetypes,
+                                    line_style = line_style,
                                     ...)
   if (latex_export && !hide_y_title) {
     # relative_running_time_plot uses a negative margin, which lets the title overlap the tick

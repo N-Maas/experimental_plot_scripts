@@ -20,6 +20,7 @@ setup(
   pointsize = 9,           # font size of the paper
   # markers = T,           # additionally distinguish algorithms by marker shapes and line types
   #                        # (performance profiles, relative running times, legends)
+  # line_style = "dashed", # same line type for all algorithms ("auto": different line types with markers)
   # epsilon = 0.03,        # only use these epsilon values (default: all, files without epsilon column: 0.03)
   # timelimit = 3600,
   # graphclass_rules = list(rhg = "rhg", rmat = "rmat"),   # adds column graphclass (regex or graph names)

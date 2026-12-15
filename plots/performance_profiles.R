@@ -22,7 +22,7 @@ performance_plot <- function(dataframes,
                             markers = F,
                             marker_count = 8,
                             marker_gap = 0.016,
-                            linetypes = markers) {
+                            line_style = "auto") {
   
   # Compute Performance Profile Plots
   worst_ratio <- computeWorstRatioForAllFiltered(dataframes, objective = objective, effectivenes_test = effectivenes_test)
@@ -47,7 +47,7 @@ performance_plot <- function(dataframes,
                                               markers = markers,
                                               marker_count = marker_count,
                                               marker_gap = marker_gap,
-                                              linetypes = linetypes) 
+                                              line_style = line_style) 
   return(plot_km1_quality)
 }
 
@@ -56,7 +56,7 @@ performance_plot_legend <- function(dataframes,
                                    latex_export = F,
                                    small_size = F,
                                    markers = F,
-                                   linetypes = markers) {
+                                   line_style = "auto") {
   
   # Compute Performance Profile Plots
   worst_ratio <- computeWorstRatioForAllFiltered(dataframes, objective = "avg_km1", effectivenes_test = F)
@@ -75,7 +75,7 @@ performance_plot_legend <- function(dataframes,
                                               latex_export = latex_export,
                                               small_size = small_size,
                                               markers = markers,
-                                              linetypes = linetypes) 
+                                              line_style = line_style) 
   
   leg <- extract_legend(plot_km1_quality)
   return(grob_as_ggplot(leg))
@@ -100,7 +100,7 @@ performanceProfilePlot = function(profile_plots,
                                   markers = F,
                                   marker_count = 8,
                                   marker_gap = 0.016,
-                                  linetypes = markers) {
+                                  line_style = "auto") {
   if ( ( show_infeasible_tick | show_timeout_tick ) & length(widths) < 4  ) {
     widths <- c(widths,1)
   }
@@ -182,18 +182,27 @@ performanceProfilePlot = function(profile_plots,
     geom_vline(aes(xintercept=plotted_tau(1.75, worst_ratio, widths)), colour="grey", linetype="11", size=.5)
   
   
+  style <- resolve_line_style(line_style, markers)
+  line_df <- data.frame(algorithm = profile_plots$algorithm, x = profile_plots$plotted_tau, y = profile_plots$rho)
   markers_df <- NULL
+  line_frame <- NULL
   if ( markers ) {
-    line_df <- data.frame(algorithm = profile_plots$algorithm, x = profile_plots$plotted_tau, y = profile_plots$rho)
     markers_df <- sparse_markers(line_df, n = marker_count, x_range = c(0, sum(widths[1:3])))
     # visible area of the panel (x: scale limits without expansion, y: coord limits with default expansion)
     line_frame <- list(x_range = c(-0.02, x_limit), y_range = c(-0.05, 1.05), aspect = 2/(1+sqrt(5)))
   }
+  separators <- list(geom_vline(aes(xintercept=plotted_tau(1.1, worst_ratio, widths)), colour="black", size=.5),
+                     geom_vline(aes(xintercept=plotted_tau(2, worst_ratio, widths)), colour="black", size=.5))
+  if ( show_infeasible_tick | show_timeout_tick ) {
+    separators <- c(separators, list(geom_vline(aes(xintercept=plotted_tau(10^base_10, worst_ratio, widths)), colour="black", size=.5)))
+  }
+  # the markers are drawn on top of the separators (they are drawn together with the lines)
+  if ( markers ) {
+    p = p + separators
+  }
 
   p = p + geom_blank(data = profile_plots, aes(color=algorithm)) +
-    (if (markers) algorithm_lines(line_df, markers_df, linetypes, 2*plot_line_size(latex_export), marker_gap, line_frame)
-     else if (linetypes) geom_line(aes(color=algorithm, linetype=algorithm), size=2*plot_line_size(latex_export))
-     else geom_line(aes(color=algorithm),size=2*plot_line_size(latex_export))) +
+    algorithm_line_layers(line_df, markers_df, style, 2*plot_line_size(latex_export), marker_gap, line_frame, latex_export) +
     theme_bw(base_size = 10) +
     expand_limits(y=c(0.0,1.0)) +
     coord_cartesian(ylim = c(0, 1), clip="off") +
@@ -202,17 +211,8 @@ performanceProfilePlot = function(profile_plots,
     scale_color_manual(values=algo_color_mapping, drop = F, limits = force) +
     create_theme(latex_export, small_ticks, small_size,  legend_position = "bottom", panel_grid_size = 0.5)
   
-  p = p + geom_vline(aes(xintercept=plotted_tau(1.1, worst_ratio, widths)), colour="black", size=.5) +
-    geom_vline(aes(xintercept=plotted_tau(2, worst_ratio, widths)), colour="black", size=.5) 
-  if ( show_infeasible_tick | show_timeout_tick ) {
-    p = p + geom_vline(aes(xintercept=plotted_tau(10^base_10, worst_ratio, widths)), colour="black", size=.5) 
-  }
-
-  if ( linetypes ) {
-    p = p + linetype_scale()
-  }
-  if ( markers ) {
-    p = add_markers(p, markers_df, latex_export)
+  if ( !markers ) {
+    p = p + separators
   }
   
   if(hide_y_axis_title) {
@@ -230,7 +230,7 @@ performanceProfilePlot = function(profile_plots,
   }
   
   # line types need longer legend keys to be recognizable
-  key_scale <- if (linetypes) 1.6 else 1
+  key_scale <- line_key_scale(style)
   if (small_size) {
     guide_args <- list(title=NULL, ncol = legend_col, byrow = F,keyheight = .5, keywidth = .55 * key_scale, title.hjust=0)
   } else {

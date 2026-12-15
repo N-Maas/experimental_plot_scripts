@@ -228,13 +228,82 @@ sparse_markers <- function(df, n = 5, x_range = range(df$x)) {
   return(result)
 }
 
-# Adds the markers and the shape scale.
-add_markers <- function(plot, markers_df, latex_export = F, size = plot_marker_size(latex_export)) {
-  markers_df$stroke <- marker_strokes(markers_df$algorithm, latex_export)
-  return(plot +
-    geom_point(data = markers_df, aes(x = x, y = y, color = algorithm, shape = algorithm, stroke = stroke),
-               size = size, fill = "white", inherit.aes = F) +
-    scale_shape_manual(values = algo_shape_mapping, drop = F, limits = force))
+# Line style of the algorithms (see setup(line_style = ...)):
+#   "auto":          a different line type per algorithm with markers, otherwise solid lines
+#   "per_algorithm": a different line type per algorithm (see read_data(linetype = ...))
+#   "solid", "dashed", "22", ...: the same line type for all algorithms
+# Returns list(per_algorithm, linetype (constant line type or NULL), plain (solid lines))
+resolve_line_style <- function(line_style = "auto", markers = F) {
+  if (line_style == "auto") {
+    line_style <- if (markers) "per_algorithm" else "solid"
+  }
+  if (line_style == "per_algorithm") {
+    return(list(per_algorithm = T, linetype = NULL, plain = F))
+  }
+  return(list(per_algorithm = F, linetype = line_style, plain = line_style %in% c("solid", "1")))
+}
+
+# legend keys need to be longer to show non-solid line types
+line_key_scale <- function(style) {
+  return(if (style$plain) 1 else 1.6)
+}
+
+# Line layer of the given style (params: further layer parameters)
+line_layer <- function(geom, style, params = list(), group = NULL) {
+  mapping <- list(x = quote(x), y = quote(y), color = quote(algorithm))
+  if (style$per_algorithm) {
+    mapping$linetype <- quote(algorithm)
+  }
+  if (!is.null(group)) {
+    mapping$group <- as.name(group)
+  }
+  if (!style$per_algorithm) {
+    params$linetype <- style$linetype
+  }
+  return(do.call(geom, c(list(mapping = do.call(aes, mapping), inherit.aes = F), params)))
+}
+
+# Layers for the lines of the algorithms (line_df: columns algorithm, x, y), including the line
+# type and shape scales. With markers (markers_df, see sparse_markers), the markers of an algorithm
+# are drawn directly after its line, so that a marker is never visible on top of a line that hides
+# its own line. gap / frame: see gapped_lines (gap <= 0: no gap).
+algorithm_line_layers <- function(line_df, markers_df = NULL, style = resolve_line_style("auto", !is.null(markers_df)),
+                                  linewidth = 1, gap = 0, frame = NULL, latex_export = F,
+                                  marker_size = plot_marker_size(latex_export)) {
+  if (is.null(markers_df)) {
+    layers <- list(line_layer(geom_line, style, list(data = line_df, linewidth = linewidth)))
+  } else {
+    if (!is.factor(line_df$algorithm)) {
+      line_df$algorithm <- factor(line_df$algorithm, levels = unique(line_df$algorithm))
+    }
+    if (gap > 0) {
+      df <- gapped_lines(line_df, markers_df, gap, frame)
+    } else {
+      df <- line_df[order(line_df$algorithm, line_df$x),]
+      df$piece <- as.integer(df$algorithm)
+    }
+    # (each layer only draws the legend key of its own algorithm, since the key is only drawn for
+    # values that are present in the data of the layer)
+    layers <- list()
+    for (algo in levels(line_df$algorithm)) {
+      algo_lines <- df[df$algorithm == algo,]
+      algo_markers <- markers_df[markers_df$algorithm == algo,]
+      if (nrow(algo_lines) > 0) {
+        layers[[length(layers) + 1]] <- line_layer(geom_path, style, list(data = algo_lines, linewidth = linewidth),
+                                                   group = "piece")
+      }
+      if (nrow(algo_markers) > 0) {
+        layers[[length(layers) + 1]] <- geom_point(data = algo_markers, aes(x = x, y = y, color = algorithm, shape = algorithm),
+                                                   size = marker_size, stroke = marker_strokes(algo, latex_export),
+                                                   fill = "white", inherit.aes = F)
+      }
+    }
+    layers[[length(layers) + 1]] <- scale_shape_manual(values = algo_shape_mapping, drop = F, limits = force)
+  }
+  if (style$per_algorithm) {
+    layers[[length(layers) + 1]] <- linetype_scale()
+  }
+  return(layers)
 }
 
 # Line type scale (if line types are used)
@@ -250,8 +319,11 @@ algorithm_guides <- function(legend_guide_args, markers = F, algorithms = NULL, 
     legend_guide_args$override.aes <- c(legend_guide_args$override.aes,
                                         list(stroke = marker_strokes(algorithms, latex_export)))
   }
+  # override.aes is only given to one guide (it is merged when the guides are merged)
+  colour_guide <- do.call(guide_legend, legend_guide_args)
+  legend_guide_args$override.aes <- NULL
   legend_guide <- do.call(guide_legend, legend_guide_args)
-  return(guides(colour = legend_guide, shape = legend_guide, linetype = legend_guide))
+  return(guides(colour = colour_guide, shape = legend_guide, linetype = legend_guide))
 }
 
 # Removes the parts of a polyline (u, v) within distance r of the points (mu, mv).
@@ -352,20 +424,11 @@ gapped_lines <- function(line_df, markers_df, radius, frame) {
                                                  piece = length(result) + 1)
     }
   }
+  if (length(result) == 0) {
+    return(data.frame(algorithm = factor(character(0), levels = algos), x = numeric(0), y = numeric(0), piece = integer(0)))
+  }
   result <- do.call(rbind, result)
   result$algorithm <- factor(result$algorithm, levels = algos)
   return(result)
 }
 
-# Line layer for the algorithms: with markers and gap > 0, the lines are interrupted around the
-# markers (gap: radius relative to the panel width), see gapped_lines.
-algorithm_lines <- function(line_df, markers_df, linetypes, linewidth, gap, frame) {
-  if ( is.null(markers_df) || gap <= 0 ) {
-    mapping <- if (linetypes) aes(x = x, y = y, color = algorithm, linetype = algorithm) else aes(x = x, y = y, color = algorithm)
-    return(geom_line(data = line_df, mapping = mapping, linewidth = linewidth, inherit.aes = F))
-  }
-  df <- gapped_lines(line_df, markers_df, gap, frame)
-  mapping <- if (linetypes) aes(x = x, y = y, color = algorithm, linetype = algorithm, group = piece)
-             else aes(x = x, y = y, color = algorithm, group = piece)
-  return(geom_path(data = df, mapping = mapping, linewidth = linewidth, inherit.aes = F))
-}

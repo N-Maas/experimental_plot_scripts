@@ -44,8 +44,12 @@ types in performance profiles, relative running time plots and legends (`shape =
 index into `cfg$shapes` / `cfg$linetypes`, default: next unused one). A few markers are placed on
 each line (`cfg$marker_count`), shifted per algorithm so that they do not overlap. The line of an
 algorithm has a small gap around its own markers (`cfg$marker_gap`, other lines are not affected);
-non-filled shapes are drawn with a bolder outline and a white fill.
-`setup(marker_linetypes = F)` keeps solid lines. The option can also be set per plot (`markers = T`).
+non-filled shapes are drawn with a bolder outline and a white fill. Each marker is drawn directly
+after the line of its algorithm. The option can also be set per plot (`markers = T`).
+
+The line style is set with `setup(line_style = ...)` (or per plot): `"auto"` (default: different line
+types with markers, otherwise solid), `"per_algorithm"`, or a single line type used for all
+algorithms, e.g. `"solid"`, `"dashed"` or `"22"`.
 
 ## Plot sizes
 

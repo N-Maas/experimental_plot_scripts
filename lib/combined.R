@@ -13,15 +13,23 @@
 # legend:     add a common legend below the panels (legend_data: algorithms shown in the legend,
 #             default: all algorithms of `data`)
 # markers:    use marker shapes (only for create_fn that support them, e.g. performance profiles)
+# line_style: see setup(line_style = ...) (only for create_fn that support it)
 # inner_y_titles / inner_x_titles: show the axis titles also for panels that are not in the first
 #             column / that have another panel below them
 # Panels are aligned with patchwork, so no manual width correction is necessary.
 
 create_combined <- function(create_fn, data, groups = NULL, ncol = NULL, titles = F, legend = T,
                             legend_data = NULL, legend_cols = NULL, inner_y_titles = F,
-                            inner_x_titles = F, markers = cfg$markers, latex_export = cfg$tex_export, ...) {
-  markers <- markers && "markers" %in% names(formals(create_fn))
-  marker_arg <- if ("markers" %in% names(formals(create_fn))) list(markers = markers) else list()
+                            inner_x_titles = F, markers = cfg$markers, line_style = cfg$line_style,
+                            latex_export = cfg$tex_export, ...) {
+  supports_markers <- "markers" %in% names(formals(create_fn))
+  markers <- markers && supports_markers
+  supports_line_style <- "line_style" %in% names(formals(create_fn))
+  marker_arg <- c(if (supports_markers) list(markers = markers),
+                  if (supports_line_style) list(line_style = line_style))
+  if (!supports_line_style) {
+    line_style <- "solid"
+  }
   if (is.null(groups)) {
     tags <- unique(unlist(lapply(data, function(d) unique(d$tag))))
     groups <- setNames(as.list(tags), tags)
@@ -50,7 +58,8 @@ create_combined <- function(create_fn, data, groups = NULL, ncol = NULL, titles 
   }
   # The legend is stacked below the panels when drawing (see combined_grob). Using a patchwork row
   # for the legend instead would lose the fixed aspect ratio, so the height could not be computed.
-  legend_grob <- create_legend(legend_data, legend_cols, latex_export = latex_export, markers = markers)
+  legend_grob <- create_legend(legend_data, legend_cols, latex_export = latex_export, markers = markers,
+                               line_style = line_style)
   return(structure(list(panels = panels, legend = legend_grob), class = "combined_plot"))
 }
 

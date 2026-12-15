@@ -29,7 +29,8 @@ reset_config <- function() {
   cfg$markers <- FALSE             # additionally distinguish algorithms by marker shapes (where supported)
   cfg$marker_count <- 8            # number of markers per line
   cfg$marker_gap <- 0.016          # gap in the line around a marker (radius, relative to the panel width; 0: none)
-  cfg$marker_linetypes <- TRUE     # with markers: also use different line types
+  cfg$line_style <- "auto"         # "auto" (different line types with markers, otherwise solid), "per_algorithm",
+                                   # or one line type for all algorithms ("solid", "dashed", "22", ...)
 
   # data
   cfg$timelimit <- 3600
