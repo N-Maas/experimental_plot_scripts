@@ -34,24 +34,29 @@ algorithm_order <- function(data) {
 # `data` is either a list of data frames or a vector of algorithm names.
 # standalone: use a non-negative margin (the default theme moves the legend towards the plot,
 #             which would cut it off in a separate file)
-# markers:    also show the marker shapes (see setup(markers = T))
+# markers:    also show the marker shapes and line types (see setup(markers = T))
 create_legend <- function(data, legend_cols = NULL, latex_export = cfg$tex_export, small_size = F,
-                          standalone = F, markers = cfg$markers) {
+                          standalone = F, markers = cfg$markers, linetypes = markers && cfg$marker_linetypes) {
   names <- if (is.character(data)) data else algorithm_order(data)
   if (is.null(legend_cols)) {
     legend_cols <- length(names)
   }
   df <- data.frame(algorithm = factor(rep(names, each = 2), levels = names), x = rep(0:1, length(names)), y = 0)
   p <- ggplot(df, aes(x = x, y = y, color = algorithm)) +
-    geom_line(linewidth = 2 * plot_line_size(latex_export)) +
+    (if (linetypes) geom_line(aes(linetype = algorithm), linewidth = 2 * plot_line_size(latex_export))
+     else geom_line(linewidth = 2 * plot_line_size(latex_export))) +
     theme_bw(base_size = 10) +
     scale_color_manual(values = algo_color_mapping, drop = F, limits = force) +
     create_theme(latex_export, F, small_size, legend_position = "bottom", panel_grid_size = 0.5) +
     theme(legend.text = element_text(size = legend_text_size(latex_export, small_size), margin = margin(l = 4, r = 8)))
-  legend_guide <- guide_legend(title = NULL, ncol = legend_cols, byrow = F, keyheight = .7, keywidth = 1, title.hjust = 0)
-  p <- p + guides(colour = legend_guide, shape = legend_guide)
+  guide_args <- list(title = NULL, ncol = legend_cols, byrow = F, keyheight = .7, keywidth = if (linetypes) 1.6 else 1,
+                     title.hjust = 0)
+  p <- p + algorithm_guides(guide_args, markers, names, latex_export)
+  if (linetypes) {
+    p <- p + linetype_scale()
+  }
   if (markers) {
-    p <- p + geom_point(aes(shape = algorithm), size = plot_marker_size(latex_export)) +
+    p <- p + geom_point(aes(shape = algorithm), size = plot_marker_size(latex_export), fill = "white") +
       scale_shape_manual(values = algo_shape_mapping, drop = F, limits = force)
   }
   if (standalone) {
@@ -87,6 +92,7 @@ create_performance_profile <- function(data, objective = "avg_km1", tags = c(), 
                           sparse_ticks = latex_export,
                           markers = markers,
                           marker_count = marker_count,
+                          linetypes = markers && cfg$marker_linetypes,
                           ...))
 }
 
@@ -174,6 +180,7 @@ create_relative_running_time <- function(data, relative_to, tags = c(), gclass =
                                     small_size = F,
                                     markers = markers,
                                     marker_count = marker_count,
+                                    linetypes = markers && cfg$marker_linetypes,
                                     ...)
   if (latex_export && !hide_y_title) {
     # relative_running_time_plot uses a negative margin, which lets the title overlap the tick

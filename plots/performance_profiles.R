@@ -20,7 +20,8 @@ performance_plot <- function(dataframes,
                             small_size = F,
                             sparse_ticks = F,
                             markers = F,
-                            marker_count = 5) {
+                            marker_count = 5,
+                            linetypes = markers) {
   
   # Compute Performance Profile Plots
   worst_ratio <- computeWorstRatioForAllFiltered(dataframes, objective = objective, effectivenes_test = effectivenes_test)
@@ -43,7 +44,8 @@ performance_plot <- function(dataframes,
                                               small_size = small_size,
                                               sparse_ticks = sparse_ticks,
                                               markers = markers,
-                                              marker_count = marker_count) 
+                                              marker_count = marker_count,
+                                              linetypes = linetypes) 
   return(plot_km1_quality)
 }
 
@@ -51,7 +53,8 @@ performance_plot_legend <- function(dataframes,
                                    legend_col = NULL,
                                    latex_export = F,
                                    small_size = F,
-                                   markers = F) {
+                                   markers = F,
+                                   linetypes = markers) {
   
   # Compute Performance Profile Plots
   worst_ratio <- computeWorstRatioForAllFiltered(dataframes, objective = "avg_km1", effectivenes_test = F)
@@ -69,7 +72,8 @@ performance_plot_legend <- function(dataframes,
                                               show_legend = T,
                                               latex_export = latex_export,
                                               small_size = small_size,
-                                              markers = markers) 
+                                              markers = markers,
+                                              linetypes = linetypes) 
   
   leg <- extract_legend(plot_km1_quality)
   return(grob_as_ggplot(leg))
@@ -92,7 +96,8 @@ performanceProfilePlot = function(profile_plots,
                                   small_size = F,
                                   sparse_ticks = F,
                                   markers = F,
-                                  marker_count = 5) {
+                                  marker_count = 5,
+                                  linetypes = markers) {
   if ( ( show_infeasible_tick | show_timeout_tick ) & length(widths) < 4  ) {
     widths <- c(widths,1)
   }
@@ -175,7 +180,8 @@ performanceProfilePlot = function(profile_plots,
   
   
   p = p + geom_blank(data = profile_plots, aes(color=algorithm)) +
-    geom_line(aes(color=algorithm),size=2*plot_line_size(latex_export)) +
+    (if (linetypes) geom_line(aes(color=algorithm, linetype=algorithm), size=2*plot_line_size(latex_export))
+     else geom_line(aes(color=algorithm),size=2*plot_line_size(latex_export))) +
     theme_bw(base_size = 10) +
     expand_limits(y=c(0.0,1.0)) +
     coord_cartesian(ylim = c(0, 1), clip="off") +
@@ -190,6 +196,9 @@ performanceProfilePlot = function(profile_plots,
     p = p + geom_vline(aes(xintercept=plotted_tau(10^base_10, worst_ratio, widths)), colour="black", size=.5) 
   }
 
+  if ( linetypes ) {
+    p = p + linetype_scale()
+  }
   if ( markers ) {
     line_df <- data.frame(algorithm = profile_plots$algorithm, x = profile_plots$plotted_tau, y = profile_plots$rho)
     markers_df <- sparse_markers(line_df, n = marker_count, x_range = c(0, sum(widths[1:3])))
@@ -210,13 +219,14 @@ performanceProfilePlot = function(profile_plots,
     p = p + theme(legend.text = element_text(size = legend_text_size(latex_export, small_size | small_legend), margin = margin(l=4, r=8)))
   }
   
+  # line types need longer legend keys to be recognizable
+  key_scale <- if (linetypes) 1.6 else 1
   if (small_size) {
-    legend_guide <- guide_legend(title=NULL, ncol = legend_col, byrow = F,keyheight = .5, keywidth = .55, title.hjust=0)
+    guide_args <- list(title=NULL, ncol = legend_col, byrow = F,keyheight = .5, keywidth = .55 * key_scale, title.hjust=0)
   } else {
-    legend_guide <- guide_legend(title=NULL, ncol = legend_col, byrow = F,keyheight = .7, keywidth = 1, title.hjust=0)
+    guide_args <- list(title=NULL, ncol = legend_col, byrow = F,keyheight = .7, keywidth = 1 * key_scale, title.hjust=0)
   }
-  # identical guides for colour and shape are merged into a single legend
-  p = p + guides(colour = legend_guide, shape = legend_guide, linetype = guide_legend(title=NULL))
+  p = p + algorithm_guides(guide_args, markers, levels(droplevels(as.factor(profile_plots$algorithm))), latex_export)
   
   return(p)
 }

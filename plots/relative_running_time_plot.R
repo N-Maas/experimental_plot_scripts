@@ -25,7 +25,8 @@ relative_running_time_plot <- function(dataframes,
                                        small_ticks = F,
                                        small_size = F,
                                        markers = F,
-                                       marker_count = 5) {
+                                       marker_count = 5,
+                                       linetypes = markers) {
   # Set all running times of invalid results of the reference algorithm to infinity
   relative_to <- relative_to %>% mutate(avg_time = ifelse(timeout == T, Inf, avg_time))
 
@@ -180,24 +181,29 @@ relative_running_time_plot <- function(dataframes,
     running_time <- running_time + 
       scale_y_continuous(trans = trans,breaks = y_breaks, labels = y_labels, limits = c(min(y_breaks), max(y_breaks)))
   }
-  if ( markers ) {
-    # the markers replace the points in the legend
-    legend_guide <- guide_legend(title=NULL, ncol = legend_col, label.theme = element_text(size = legend_text_size(T,F)),
-                                 byrow = F,keyheight = .5, keywidth = .75, title.hjust=0)
+  guide_args <- list(title=NULL, ncol = legend_col, label.theme = element_text(size = legend_text_size(T,F)),
+                     byrow = F,keyheight = .5, keywidth = if (linetypes) 1.5 else .75, title.hjust=0)
+  if ( !markers ) {
+    guide_args$override.aes <- list(shape = NA, size = 2* point_size)
+  }
+  # with markers, the lines are drawn without the points of the individual instances (they would
+  # hide the line types)
+  if ( !markers ) {
+    running_time <- running_time + geom_point(size = point_size)
+  }
+  if ( linetypes ) {
+    running_time <- running_time + geom_line(aes(linetype = algorithm), size = line_size) + linetype_scale()
   } else {
-    legend_guide <- guide_legend(title=NULL, ncol = legend_col, label.theme = element_text(size = legend_text_size(T,F)),
-                                 byrow = F,keyheight = .5, keywidth = .75, title.hjust=0, override.aes = list(shape = NA, size = 2* point_size))
+    running_time <- running_time + geom_line(size = line_size)
   }
   running_time <- running_time + 
-    geom_point(size = point_size, show.legend = !markers) +
-    geom_line(size = line_size) +
     geom_hline(yintercept = 1, size = point_size, linetype = "dashed") +
     scale_color_manual(values=algo_color_mapping, drop = F, limits = force) +
     scale_fill_manual(values=algo_color_mapping, drop = F, limits = force) +
     theme_bw(base_size = 10) +
     labs(x="Instances", y=paste("Rel. slowdown", y_desc, sep=" ")) +
     create_theme(latex_export, small_ticks, small_size, legend_position = legend_pos) +
-    guides(colour = legend_guide, shape = legend_guide, linetype = guide_legend(title=NULL))
+    algorithm_guides(guide_args, markers, levels(droplevels(as.factor(result$algorithm))), latex_export)
 
   if ( markers ) {
     line_df <- data.frame(algorithm = result$algorithm, x = result$instance, y = result$ratio)

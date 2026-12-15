@@ -77,12 +77,15 @@ read_raw <- function(files, tag = NULL, time = "totalPartitionTime", filter = NU
 #   color:     index into the palette, a color string, or NULL to pick the next unused color
 #   shape:     marker shape (index into cfg$shapes, see setup(markers = T)), or NULL to pick the next
 #              unused shape
+#   linetype:  line type (index into cfg$linetypes, used together with markers), or NULL to pick the
+#              next unused line type
 #   epsilon:   if given, only runs with this epsilon are used (and it is also used for files
 #              without epsilon column)
 #   aggreg:    aggregation, see make_aggreg
 #   other arguments: see read_raw
 # Returns the aggregated data (of the first name) invisibly.
-read_data <- function(files, alg_names, color = NULL, shape = NULL, epsilon = NULL, time = "totalPartitionTime",
+read_data <- function(files, alg_names, color = NULL, shape = NULL, linetype = NULL, epsilon = NULL,
+                      time = "totalPartitionTime",
                       aggreg = default_aggreg, tag = NULL, filter = NULL,
                       k = cfg$k, k_values = cfg$k_values, timelimit = cfg$timelimit) {
   eps_filter <- if (is.null(epsilon)) cfg$epsilon else epsilon
@@ -98,8 +101,9 @@ read_data <- function(files, alg_names, color = NULL, shape = NULL, epsilon = NU
 
   color_value <- resolve_color(color)
   shape_value <- resolve_shape(shape)
+  linetype_value <- resolve_linetype(linetype)
   for (name in alg_names) {
-    register_algorithm(name, result, color_value, shape_value)
+    register_algorithm(name, result, color_value, shape_value, linetype_value)
   }
   result$algorithm <- alg_names[[1]]
   invisible(result)
@@ -139,6 +143,22 @@ set_shape <- function(name, shape) {
   assign("algo_shape_mapping", mapping, envir = .GlobalEnv)
 }
 
+# linetype: index into cfg$linetypes or NULL for the next unused line type
+resolve_linetype <- function(linetype) {
+  if (is.null(linetype)) {
+    used <- unname(algo_linetype_mapping)
+    free <- cfg$linetypes[!(cfg$linetypes %in% used)]
+    return(if (length(free) > 0) free[[1]] else cfg$linetypes[[(length(used) %% length(cfg$linetypes)) + 1]])
+  }
+  return(cfg$linetypes[[linetype]])
+}
+
+set_linetype <- function(name, linetype) {
+  mapping <- unlist(algo_linetype_mapping)
+  mapping[name] <- linetype
+  assign("algo_linetype_mapping", mapping, envir = .GlobalEnv)
+}
+
 set_color <- function(name, color) {
   mapping <- unlist(algo_color_mapping)
   mapping[name] <- resolve_color(color)
@@ -146,15 +166,20 @@ set_color <- function(name, color) {
 }
 
 # Registers data (and color/shape) under the given name; data$algorithm is set to the name.
-# color: see resolve_color; shape: shape value (pch) or NULL (keeps the shape of an algorithm that
-# is registered again, otherwise the next unused shape)
-register_algorithm <- function(name, data, color = NULL, shape = NULL) {
+# color: see resolve_color; shape / linetype: shape value (pch) / line type or NULL (keeps the value
+# of an algorithm that is registered again, otherwise the next unused one)
+register_algorithm <- function(name, data, color = NULL, shape = NULL, linetype = NULL) {
   data$algorithm <- rep(name, nrow(data))
   set_color(name, color)
   if (!is.null(shape)) {
     set_shape(name, shape)
   } else if (!(name %in% names(algo_shape_mapping))) {
     set_shape(name, resolve_shape(NULL))
+  }
+  if (!is.null(linetype)) {
+    set_linetype(name, linetype)
+  } else if (!(name %in% names(algo_linetype_mapping))) {
+    set_linetype(name, resolve_linetype(NULL))
   }
   mapping <- algo_data_mapping
   if (name %in% names(mapping)) {
@@ -165,15 +190,16 @@ register_algorithm <- function(name, data, color = NULL, shape = NULL) {
   invisible(data)
 }
 
-# Registers already registered data under another name (optionally with another color/shape;
-# the shape is given as index into cfg$shapes)
-add_alias <- function(existing, name, color = NULL, shape = NULL) {
+# Registers already registered data under another name (optionally with another color/shape/line
+# type; shape and line type are given as index into cfg$shapes / cfg$linetypes)
+add_alias <- function(existing, name, color = NULL, shape = NULL, linetype = NULL) {
   data <- get_data(existing)[[1]]
   if (is.null(color)) {
     color <- algo_color_mapping[[existing]]
   }
   shape_value <- if (is.null(shape)) algo_shape_mapping[[existing]] else resolve_shape(shape)
-  register_algorithm(name, data, color, shape_value)
+  linetype_value <- if (is.null(linetype)) algo_linetype_mapping[[existing]] else resolve_linetype(linetype)
+  register_algorithm(name, data, color, shape_value, linetype_value)
 }
 
 get_data <- function(algo_names) {

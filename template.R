@@ -18,8 +18,8 @@ setup(
   tex_export = F,          # T: tikz (.tex) for the paper, F: svg
   text_width = 6.8,        # text width of the paper (inches): width = "full" / "half"
   pointsize = 9,           # font size of the paper
-  # markers = T,           # additionally distinguish algorithms by marker shapes (performance profiles,
-  #                        # relative running times, legends)
+  # markers = T,           # additionally distinguish algorithms by marker shapes and line types
+  #                        # (performance profiles, relative running times, legends)
   # epsilon = 0.03,        # only use these epsilon values (default: all, files without epsilon column: 0.03)
   # timelimit = 3600,
   # graphclass_rules = list(rhg = "rhg", rmat = "rmat"),   # adds column graphclass (regex or graph names)

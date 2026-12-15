@@ -162,22 +162,48 @@ grob_as_ggplot <- function(grob) {
   return(ggplot() + annotation_custom(grob) + theme_void())
 }
 
-############## Markers ##############
-# Plots with lines (performance profiles, relative running times) can additionally show a marker
-# shape per algorithm (global algo_shape_mapping, analogous to algo_color_mapping). As the lines
-# consist of many points, only a few markers are placed on each line, at regular x positions that
-# are shifted for each algorithm so that markers of different algorithms do not overlap.
+############## Markers and line types ##############
+# Plots with lines (performance profiles, relative running times) can additionally distinguish the
+# algorithms by marker shapes and line types (global algo_shape_mapping / algo_linetype_mapping,
+# analogous to algo_color_mapping). As the lines consist of many points, only a few markers are
+# placed on each line, at regular x positions that are shifted for each algorithm so that markers of
+# different algorithms do not overlap. A white dot below each marker leaves a small gap in the
+# lines around it, and non-filled shapes are drawn with a bolder outline.
 
+# filled shapes first, then shapes with white fill (21-25: lines do not cross them), then line shapes
 default_shapes <- function() {
-  return(c(16, 17, 15, 18, 4, 8, 3, 1, 2, 0, 5, 6, 7, 9, 10, 12))
+  return(c(16, 17, 15, 18, 21, 22, 24, 23, 4, 8, 3, 25, 7, 9, 10, 12))
+}
+
+default_linetypes <- function() {
+  return(c("solid", "22", "11", "42", "6212", "2111", "44", "1343"))
 }
 
 plot_marker_size <- function(latex_export = F) {
   if ( latex_export ) {
     return(1.5)
   } else {
-    return(3.5)
+    return(3)
   }
+}
+
+# outline width of non-filled shapes (filled shapes use the ggplot default of 0.5)
+plot_marker_stroke <- function(latex_export = F) {
+  if ( latex_export ) {
+    return(1)
+  } else {
+    return(1.3)
+  }
+}
+
+# shapes that are drawn as outline (including 21-25, which have a white fill)
+is_hollow_shape <- function(shape) {
+  return(shape <= 14 | shape >= 21)
+}
+
+marker_strokes <- function(algorithms, latex_export = F) {
+  shapes <- unname(algo_shape_mapping[as.character(algorithms)])
+  return(ifelse(!is.na(shapes) & is_hollow_shape(shapes), plot_marker_stroke(latex_export), 0.5))
 }
 
 # df: columns algorithm, x, y (one line per algorithm, ordered by x after sorting)
@@ -202,10 +228,32 @@ sparse_markers <- function(df, n = 5, x_range = range(df$x)) {
   return(result)
 }
 
-# Adds the markers layer and the shape scale
-add_markers <- function(plot, markers_df, latex_export = F, size = plot_marker_size(latex_export)) {
+# Adds the markers (with the gap around them) and the shape scale.
+add_markers <- function(plot, markers_df, latex_export = F, size = plot_marker_size(latex_export), gap = T) {
+  markers_df$stroke <- marker_strokes(markers_df$algorithm, latex_export)
+  if ( gap ) {
+    plot <- plot + geom_point(data = markers_df, aes(x = x, y = y), shape = 16, colour = "white",
+                              size = 1.7 * size, inherit.aes = F)
+  }
   return(plot +
-    geom_point(data = markers_df, aes(x = x, y = y, color = algorithm, shape = algorithm), size = size,
-               inherit.aes = F) +
+    geom_point(data = markers_df, aes(x = x, y = y, color = algorithm, shape = algorithm, stroke = stroke),
+               size = size, fill = "white", inherit.aes = F) +
     scale_shape_manual(values = algo_shape_mapping, drop = F, limits = force))
+}
+
+# Line type scale (if line types are used)
+linetype_scale <- function() {
+  return(scale_linetype_manual(values = algo_linetype_mapping, drop = F, limits = force))
+}
+
+# Legend guide for the algorithms; colour, shape and line type use the same guide so that they are
+# merged into a single legend. With markers, the legend shows the bolder outlines of non-filled
+# shapes (`algorithms`: the algorithms in the order of the legend).
+algorithm_guides <- function(legend_guide_args, markers = F, algorithms = NULL, latex_export = F) {
+  if ( markers && !is.null(algorithms) ) {
+    legend_guide_args$override.aes <- c(legend_guide_args$override.aes,
+                                        list(stroke = marker_strokes(algorithms, latex_export)))
+  }
+  legend_guide <- do.call(guide_legend, legend_guide_args)
+  return(guides(colour = legend_guide, shape = legend_guide, linetype = legend_guide))
 }

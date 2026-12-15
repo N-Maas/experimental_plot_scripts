@@ -28,6 +28,7 @@ reset_config <- function() {
   cfg$default_aspect <- 0.75       # height / width for plots without fixed aspect ratio
   cfg$markers <- FALSE             # additionally distinguish algorithms by marker shapes (where supported)
   cfg$marker_count <- 5            # number of markers per line
+  cfg$marker_linetypes <- TRUE     # with markers: also use different line types
 
   # data
   cfg$timelimit <- 3600
@@ -46,9 +47,11 @@ reset_config <- function() {
   # algorithm registry
   cfg$palette <- default_palette()
   cfg$shapes <- default_shapes()
+  cfg$linetypes <- default_linetypes()
   assign("palette", cfg$palette, envir = .GlobalEnv)
   assign("algo_color_mapping", character(0), envir = .GlobalEnv)
   assign("algo_shape_mapping", numeric(0), envir = .GlobalEnv)
+  assign("algo_linetype_mapping", character(0), envir = .GlobalEnv)
   assign("algo_data_mapping", list(), envir = .GlobalEnv)
 }
 
