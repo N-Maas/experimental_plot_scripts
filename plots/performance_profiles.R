@@ -65,8 +65,8 @@ performance_plot_legend <- function(dataframes,
                                               latex_export = latex_export,
                                               small_size = small_size) 
   
-  leg <- ggpubr::get_legend(plot_km1_quality)
-  return(as_ggplot(leg))
+  leg <- extract_legend(plot_km1_quality)
+  return(grob_as_ggplot(leg))
 }
 
 performanceProfilePlot = function(profile_plots,

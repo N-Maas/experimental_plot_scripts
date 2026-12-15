@@ -13,7 +13,6 @@ install.packages(c(
 , 'grid'
 , 'magrittr'
 , 'RColorBrewer'
-, 'ggpubr'
 , 'stringr'
 , 'fpCompare'
 , 'doParallel'
@@ -25,12 +24,14 @@ install.packages(c(
 , 'pracma'
 , 'varhandle'
 , 'stringi'
-, 'ggpubr'
 , 'gridExtra'
 , 'cowplot'
 , 'tikzDevice'
 , 'hash'
 , 'psych'
 , 'zoo'
+, 'patchwork'
+, 'gtable'
+, 'rlang'
 )
 )

@@ -146,3 +146,18 @@ add_timeout_label <- function(labels, timeout_value, show_timeout_tick = F, late
   }
   return(labels)
 }
+
+# Extracts the legend of a ggplot as grob (gtable)
+extract_legend <- function(plot) {
+  g <- ggplotGrob(plot)
+  idx <- which(grepl("^guide-box", g$layout$name) & !sapply(g$grobs, inherits, "zeroGrob"))
+  if (length(idx) == 0) {
+    stop("extract_legend(): the plot has no legend")
+  }
+  return(g$grobs[[idx[[1]]]])
+}
+
+# Wraps a grob (e.g. a legend) into a ggplot
+grob_as_ggplot <- function(grob) {
+  return(ggplot() + annotation_custom(grob) + theme_void())
+}
