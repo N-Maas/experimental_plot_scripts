@@ -6,6 +6,7 @@ performance_plot <- function(dataframes,
                             objective = "avg_km1", 
                             effectivenes_test = F, 
                             hide_y_axis_title = F,
+                            hide_x_axis_title = F,
                             show_infeasible_tick = T,
                             show_timeout_tick = T,
                             widths = c(4,2,1,1),
@@ -27,6 +28,7 @@ performance_plot <- function(dataframes,
   plot_km1_quality <-  performanceProfilePlot(performance_profile,
                                               worst_ratio = worst_ratio,
                                               hide_y_axis_title = hide_y_axis_title,
+                                              hide_x_axis_title = hide_x_axis_title,
                                               show_infeasible_tick = show_infeasible_tick,
                                               show_timeout_tick = show_timeout_tick,
                                               widths = widths,
@@ -54,6 +56,7 @@ performance_plot_legend <- function(dataframes,
   plot_km1_quality <-  performanceProfilePlot(performance_profile,
                                               worst_ratio = worst_ratio,
                                               hide_y_axis_title = FALSE,
+                                              hide_x_axis_title = FALSE,
                                               show_infeasible_tick = FALSE,
                                               show_timeout_tick = FALSE,
                                               widths = c(3,2,1,1),
@@ -69,6 +72,7 @@ performance_plot_legend <- function(dataframes,
 performanceProfilePlot = function(profile_plots,
                                   hide_y_axis = F,
                                   hide_y_axis_title = F,
+                                  hide_x_axis_title = F,
                                   show_infeasible_tick = T,
                                   show_timeout_tick = T,
                                   worst_ratio = 999999999,
@@ -181,6 +185,9 @@ performanceProfilePlot = function(profile_plots,
   if(hide_y_axis_title) {
     p =  p  +  theme(axis.title.y = element_blank(),
                      axis.text.y = element_blank())
+  }
+  if(hide_x_axis_title) {
+    p =  p  +  theme(axis.title.x = element_blank())
   }
   
   if (!show_legend) {
