@@ -1,9 +1,7 @@
-# experimental_plot_scripts
-
 Plot scripts for (hyper)graph partitioning experiments.
 
-To start a new evaluation, copy `template.R` (or `multiconstraint.R` for a larger example) and
-run it from the repository root: `Rscript my_script.R`. Required packages: `install.R`.
+To start a new evaluation, copy `template.R` and run it from the repository root: `Rscript my_script.R`.
+Required packages: `install.R`.
 
 ## Structure
 
