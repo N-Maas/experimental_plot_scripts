@@ -2,10 +2,9 @@
 # coding: utf8
 
 install.packages(c(
-'purrr', 'ggplot2', 'scales', 'RSQLite'
+'ggplot2', 'scales'
 , 'DBI'
 # , 'dbConnect'
-, 'sqldf'
 , 'data.table'
 , 'plyr'
 , 'dplyr'
@@ -16,7 +15,6 @@ install.packages(c(
 , 'stringr'
 , 'fpCompare'
 , 'doParallel'
-, 'doMPI'
 , 'doSNOW'
 # , 'anchors'
 , 'reshape'

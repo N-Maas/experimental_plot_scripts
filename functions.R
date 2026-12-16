@@ -5,12 +5,9 @@
 # helper functions (lib/). See template.R for an example script.
 
 suppressPackageStartupMessages({
-  library(purrr)
   library(ggplot2)
   library(scales)
-  library(RSQLite)
   library(DBI)
-  library(sqldf)
   library(data.table)
   library(plyr)
   library(dplyr)
@@ -21,7 +18,6 @@ suppressPackageStartupMessages({
   library(stringr)
   library(fpCompare)
   library(doParallel)
-  library(doMPI)
   library(doSNOW)
   library(reshape)
   library(pracma)
