@@ -34,6 +34,9 @@ instance (graph, k, epsilon, num_threads, tag) and registers the result under th
 - **Aggregation**: `default_aggreg` computes `min_`/`avg_` of the objectives, imbalance and running
   times. Columns that do not exist are skipped (using them later in a plot is an error). Extend it
   with `make_aggreg(base = default_aggreg, avg = c("my_column"), derived = rlang::exprs(...))`.
+- **Parallel reading**: `read_data_parallel(list("a.csv", "A"), list("b.csv", "B", color = 3), ...)`
+  reads and aggregates the files in parallel; each list contains the arguments of one `read_data`
+  call. The algorithms are registered in the given order (same colors as sequential calls).
 - **Validity**: as before, `timeout`, `failed`, `infeasible` and `invalid` columns; objectives of
   imbalanced/failed/timed out runs are invalidated.
 

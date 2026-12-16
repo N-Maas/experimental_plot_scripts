@@ -38,6 +38,9 @@ read_data("quality.csv", c("Mt-KaHyPar-Q", "Quality"), color = 2)  # registered 
 # read_data("threads.csv", "64 threads", filter = function(d) d$num_threads == 64)
 # read_data("times.csv", "Times", time = "refinement")              # use another running time column
 # read_data("eps.csv", "Eps 0.1", epsilon = 0.1)
+# many files: read in parallel, each list contains the arguments of one read_data call
+# read_data_parallel(list("a.csv", "A", color = 3),
+#                    list("b.csv", c("B", "B2"), epsilon = 0.1))
 
 # Custom aggregation: additional columns (missing columns are skipped), e.g.
 # my_aggreg <- make_aggreg(base = default_aggreg, avg = c("rebalancer_calls"),

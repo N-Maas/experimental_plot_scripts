@@ -89,6 +89,14 @@ read_data <- function(files, alg_names, color = NULL, shape = NULL, linetype = N
                       time = "totalPartitionTime",
                       aggreg = default_aggreg, tag = NULL, filter = NULL,
                       k = cfg$k, k_values = cfg$k_values, timelimit = cfg$timelimit) {
+  result <- load_data(files, alg_names, epsilon = epsilon, time = time, aggreg = aggreg, tag = tag,
+                      filter = filter, k = k, k_values = k_values, timelimit = timelimit)
+  return(register_data(result, alg_names, color, shape, linetype))
+}
+
+# Reading and aggregation part of read_data (without registering the data)
+load_data <- function(files, alg_names, epsilon = NULL, time = "totalPartitionTime", aggreg = default_aggreg,
+                      tag = NULL, filter = NULL, k = cfg$k, k_values = cfg$k_values, timelimit = cfg$timelimit) {
   eps_filter <- if (is.null(epsilon)) cfg$epsilon else epsilon
   input <- read_raw(files, tag = tag, time = time, filter = filter, k = k, k_values = k_values, epsilon = eps_filter)
   if (nrow(input) == 0) {
@@ -98,8 +106,11 @@ read_data <- function(files, alg_names, color = NULL, shape = NULL, linetype = N
     epsilon <- NULL  # the column already contains (only) the requested epsilon
   }
   result <- aggreg_data(input, timelimit = timelimit, epsilon = epsilon, aggreg = aggreg)
-  result <- add_graphclass(result)
+  return(add_graphclass(result))
+}
 
+# Registering part of read_data
+register_data <- function(result, alg_names, color = NULL, shape = NULL, linetype = NULL) {
   # all names share the same style
   color_value <- resolve_color(color)
   shape_value <- resolve_style(shape, cfg$shapes, algo_shape_mapping)
@@ -109,6 +120,28 @@ read_data <- function(files, alg_names, color = NULL, shape = NULL, linetype = N
   }
   result$algorithm <- alg_names[[1]]
   invisible(result)
+}
+
+# Like several read_data calls, but the files are read and aggregated in parallel (see
+# registerDoParallel in functions.R). Each argument is a list with the arguments of one read_data
+# call; the algorithms are registered in the given order, so colors etc. are assigned as with
+# sequential read_data calls.
+#   read_data_parallel(list("default.csv", "Mt-KaHyPar"),
+#                      list("q.csv", c("Mt-KaHyPar-Q", "Quality"), color = 3),
+#                      list(c(hg = "a-hg.csv", irregular = "a-irr.csv"), "A", epsilon = 0.03))
+read_data_parallel <- function(...) {
+  calls <- lapply(list(...), function(args) {
+    # name the positional arguments as in read_data
+    as.list(match.call(read_data, as.call(c(quote(read_data), args))))[-1]
+  })
+  style_args <- c("alg_names", "color", "shape", "linetype")
+  results <- foreach(args = calls) %dopar% {
+    do.call(load_data, c(args[setdiff(names(args), style_args)], list(alg_names = args$alg_names)))
+  }
+  for (i in seq_along(calls)) {
+    do.call(register_data, c(list(results[[i]]), calls[[i]][intersect(names(calls[[i]]), style_args)]))
+  }
+  invisible(NULL)
 }
 
 # Raw (non-aggregated) data with the same preprocessing as read_data
