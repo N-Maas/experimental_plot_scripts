@@ -108,11 +108,11 @@ detailed_speed_up_vs_single_threaded_plot <- function(dataframes,
                        labels=c(pow_text(10,-2,latex_export), pow_text(10,-1,latex_export), pow_text(10,0,latex_export), pow_text(10,1,latex_export), pow_text(10,2,latex_export), pow_text(10,3,latex_export), pow_text(10,4,latex_export))) +
     scale_y_continuous(trans = "log2", breaks=c(1,2,4,8,16,32,64,128), labels=c(1,2,4,8,16,32,64,next_pow_2), limits = c(1,ifelse(next_pow_2 > 64, 128, 64)))
   if ( show_max_speed_up_line  ) {
-    speed_up <- speed_up + geom_hline(yintercept = 64, size = .25, linetype = "dashed") +
-      geom_hline(yintercept = 0, size = .25, alpha = 0.0)
+    speed_up <- speed_up + geom_hline(yintercept = 64, linewidth = .25, linetype = "dashed") +
+      geom_hline(yintercept = 0, linewidth = .25, alpha = 0.0)
   } else {
-    speed_up <- speed_up + geom_hline(yintercept = 64, size = .25, alpha = 0.0)+
-      geom_hline(yintercept = 0, size = .25, alpha = 0.0)
+    speed_up <- speed_up + geom_hline(yintercept = 64, linewidth = .25, alpha = 0.0)+
+      geom_hline(yintercept = 0, linewidth = .25, alpha = 0.0)
   }
   speed_up <- speed_up + geom_point(size = plot_point_size(latex_export), alpha = point_alpha)
   if ( plot_title != ""  ) {
@@ -120,7 +120,7 @@ detailed_speed_up_vs_single_threaded_plot <- function(dataframes,
       # geom_rect(xmin = -Inf, xmax = 1.5, ymin = 5.8, ymax = Inf, fill = "white", colour = "transparent") +
       geom_text(aes(label = title), x = -Inf, y = Inf, hjust = -0.1, vjust = 1.75, check_overlap = T, colour = "black", size = plot_text_size(latex_export)) 
   }
-  speed_up <- speed_up + geom_line(aes(y = rolling_gmean_speed_up), size = 2 * plot_line_size(latex_export)) +
+  speed_up <- speed_up + geom_line(aes(y = rolling_gmean_speed_up), linewidth = 2 * plot_line_size(latex_export)) +
     scale_color_manual(values=algo_color_mapping, drop = F, limits = force) +
     scale_fill_manual(values=algo_color_mapping, drop = F, limits = force) +
     theme_bw(base_size = 10) +

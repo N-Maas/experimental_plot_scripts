@@ -104,7 +104,7 @@ running_time_share_plot <- function(data,
   if ( no_others ) result <- result[result$component != "Other",]
   plot <- ggplot(result, aes(x=tau, y=rho,color = component)) +
     geom_point(size = plot_point_size(to_latex)) +
-    geom_line(size = plot_line_size(to_latex)) +
+    geom_line(linewidth = plot_line_size(to_latex)) +
     theme_bw(base_size = 10) +
     scale_x_continuous(trans = "sqrt", breaks = c(0,5,10,20,30,40,50,75,100), limits = c(0,100)) +
     scale_y_continuous(breaks = c(0,10,20,30,40,50,60,70,80,90,100)) +

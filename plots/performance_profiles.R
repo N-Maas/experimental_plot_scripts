@@ -165,17 +165,17 @@ performanceProfilePlot = function(profile_plots,
   x_ticks <- c(1.01,1.02,1.03,1.04,1.06,1.07,1.08,1.09,1.25,1.75)
   x_ticks <- as.numeric(lapply(x_ticks, FUN = plotted_tau, worst_ratio, widths))
   p = p +     
-    annotate("segment", x=x_ticks, y=-0.065, xend=x_ticks, yend=-0.05, size=.5, col="black") +
-    geom_vline(aes(xintercept=plotted_tau(1.01, worst_ratio, widths)), colour="grey", linetype="11", size=.5) +
-    geom_vline(aes(xintercept=plotted_tau(1.02, worst_ratio, widths)), colour="grey", linetype="11", size=.5) +
-    geom_vline(aes(xintercept=plotted_tau(1.03, worst_ratio, widths)), colour="grey", linetype="11", size=.5) +
-    geom_vline(aes(xintercept=plotted_tau(1.04, worst_ratio, widths)), colour="grey", linetype="11", size=.5) +
-    geom_vline(aes(xintercept=plotted_tau(1.06, worst_ratio, widths)), colour="grey", linetype="11", size=.5) +
-    geom_vline(aes(xintercept=plotted_tau(1.07, worst_ratio, widths)), colour="grey", linetype="11", size=.5) +
-    geom_vline(aes(xintercept=plotted_tau(1.08, worst_ratio, widths)), colour="grey", linetype="11", size=.5) +
-    geom_vline(aes(xintercept=plotted_tau(1.09, worst_ratio, widths)), colour="grey", linetype="11", size=.5) +
-    geom_vline(aes(xintercept=plotted_tau(1.25, worst_ratio, widths)), colour="grey", linetype="11", size=.5) +
-    geom_vline(aes(xintercept=plotted_tau(1.75, worst_ratio, widths)), colour="grey", linetype="11", size=.5)
+    annotate("segment", x=x_ticks, y=-0.065, xend=x_ticks, yend=-0.05, linewidth=.5, col="black") +
+    geom_vline(aes(xintercept=plotted_tau(1.01, worst_ratio, widths)), colour="grey", linetype="11", linewidth=.5) +
+    geom_vline(aes(xintercept=plotted_tau(1.02, worst_ratio, widths)), colour="grey", linetype="11", linewidth=.5) +
+    geom_vline(aes(xintercept=plotted_tau(1.03, worst_ratio, widths)), colour="grey", linetype="11", linewidth=.5) +
+    geom_vline(aes(xintercept=plotted_tau(1.04, worst_ratio, widths)), colour="grey", linetype="11", linewidth=.5) +
+    geom_vline(aes(xintercept=plotted_tau(1.06, worst_ratio, widths)), colour="grey", linetype="11", linewidth=.5) +
+    geom_vline(aes(xintercept=plotted_tau(1.07, worst_ratio, widths)), colour="grey", linetype="11", linewidth=.5) +
+    geom_vline(aes(xintercept=plotted_tau(1.08, worst_ratio, widths)), colour="grey", linetype="11", linewidth=.5) +
+    geom_vline(aes(xintercept=plotted_tau(1.09, worst_ratio, widths)), colour="grey", linetype="11", linewidth=.5) +
+    geom_vline(aes(xintercept=plotted_tau(1.25, worst_ratio, widths)), colour="grey", linetype="11", linewidth=.5) +
+    geom_vline(aes(xintercept=plotted_tau(1.75, worst_ratio, widths)), colour="grey", linetype="11", linewidth=.5)
   
   
   style <- resolve_line_style(line_style, markers)
@@ -187,10 +187,10 @@ performanceProfilePlot = function(profile_plots,
     # visible area of the panel (x: scale limits without expansion, y: coord limits with default expansion)
     line_frame <- list(x_range = c(-0.02, x_limit), y_range = scales::expand_range(c(0, 1), mul = 0.05))
   }
-  separators <- list(geom_vline(aes(xintercept=plotted_tau(1.1, worst_ratio, widths)), colour="black", size=.5),
-                     geom_vline(aes(xintercept=plotted_tau(2, worst_ratio, widths)), colour="black", size=.5))
+  separators <- list(geom_vline(aes(xintercept=plotted_tau(1.1, worst_ratio, widths)), colour="black", linewidth=.5),
+                     geom_vline(aes(xintercept=plotted_tau(2, worst_ratio, widths)), colour="black", linewidth=.5))
   if ( show_infeasible_tick | show_timeout_tick ) {
-    separators <- c(separators, list(geom_vline(aes(xintercept=plotted_tau(10^base_10, worst_ratio, widths)), colour="black", size=.5)))
+    separators <- c(separators, list(geom_vline(aes(xintercept=plotted_tau(10^base_10, worst_ratio, widths)), colour="black", linewidth=.5)))
   }
   # the markers are drawn on top of the separators (they are drawn together with the lines)
   if ( markers ) {
@@ -495,7 +495,7 @@ timeout_plot <- function(dataframes,
     scale_y_continuous(breaks = c(0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0), 
                        labels = c("0.00","0.10","0.20","0.30","0.40","0.50","0.60","0.70","0.80","0.90","1.00")) +
     geom_line(aes(y=rel_cnt), alpha = 0.5, linetype = "dashed") + 
-    geom_line(size=2*plot_line_size(to_latex)) + 
+    geom_line(linewidth=2*plot_line_size(to_latex)) + 
     theme_bw(base_size = 10) +
     expand_limits(x = c(0,0), y=c(0.0,1.0)) +
     # coord_cartesian(ylim = c(0, 1), clip="off") +

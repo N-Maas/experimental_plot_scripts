@@ -83,7 +83,7 @@ running_time_per_pin_box_plot <- function(dataframes,
     labs(x="", y=paste("Time per pin",ifelse(latex_export, to_latex_math_mode("[\\mu s]",latex_export), "[µs]"),sep=" ")) +
     create_theme(latex_export, small_size, legend_position = "none", x_axis_text_angle = text_angle, x_axis_text_hjust = 1)
   if ( contains_invalid_results ) {
-    running_time <- running_time + geom_hline(yintercept = max_pow10_time, size = 0.5, alpha = 0.5)
+    running_time <- running_time + geom_hline(yintercept = max_pow10_time, linewidth = 0.5, alpha = 0.5)
   }
   
   return(running_time)
@@ -169,7 +169,7 @@ running_time_box_plot <- function(dataframes,
     labs(x="", y=paste("Running Time",to_latex_math_mode("[s]",latex_export),sep=" ")) +
     create_theme(latex_export, small_size, legend_position = "none", x_axis_text_angle = text_angle, x_axis_text_hjust = 1)
   if ( contains_invalid_results ) {
-    running_time <- running_time + geom_hline(yintercept = (max_pow10_time + infeasible_value) / 2.1, size = 0.5, alpha = 0.5)
+    running_time <- running_time + geom_hline(yintercept = (max_pow10_time + infeasible_value) / 2.1, linewidth = 0.5, alpha = 0.5)
   }
   if ( !show_x_labels ) {
     running_time <- running_time + scale_x_discrete(labels = replicate(length(dataframes), ""))

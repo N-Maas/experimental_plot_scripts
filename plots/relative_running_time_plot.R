@@ -188,7 +188,7 @@ relative_running_time_plot <- function(dataframes,
   if ( !markers && style$plain ) {
     # points of the individual instances (only with solid lines, they would hide markers and line types)
     guide_args$override.aes <- list(shape = NA, size = 2* point_size)
-    running_time <- running_time + geom_point(size = point_size) + geom_line(size = line_size)
+    running_time <- running_time + geom_point(size = point_size) + geom_line(linewidth = line_size)
   } else {
     line_df <- data.frame(algorithm = result$algorithm, x = result$instance, y = result$ratio)
     markers_df <- NULL
@@ -205,7 +205,7 @@ relative_running_time_plot <- function(dataframes,
       algorithm_line_layers(line_df, markers_df, style, line_size, marker_gap, line_frame, latex_export)
   }
   running_time <- running_time + 
-    geom_hline(yintercept = 1, size = point_size, linetype = "dashed") +
+    geom_hline(yintercept = 1, linewidth = point_size, linetype = "dashed") +
     scale_color_manual(values=algo_color_mapping, drop = F, limits = force) +
     scale_fill_manual(values=algo_color_mapping, drop = F, limits = force) +
     theme_bw(base_size = 10) +
@@ -221,11 +221,11 @@ relative_running_time_plot <- function(dataframes,
   }
 
   if ( contains_invalid_ref_results ) {
-    running_time <- running_time + geom_hline(yintercept = (min_ratio + infeasible_reference_ratio) / 2, size = 0.5, alpha = 0.5)
+    running_time <- running_time + geom_hline(yintercept = (min_ratio + infeasible_reference_ratio) / 2, linewidth = 0.5, alpha = 0.5)
   }
   
   if ( contains_invalid_algo_results ) {
-    running_time <- running_time + geom_hline(yintercept = (infeasible_algo_ratio + max_ratio) / 2, size = 0.5, alpha = 0.5)
+    running_time <- running_time + geom_hline(yintercept = (infeasible_algo_ratio + max_ratio) / 2, linewidth = 0.5, alpha = 0.5)
   }
 
   if (hide_y_axis_title  ) {
