@@ -102,7 +102,7 @@ effectivenessTestPerformanceProfile <- function(effectiveness_test_df,
   virtual_algo_1$algorithm <- virtual_algo_1$algo
   virtual_algo_2$algorithm <- virtual_algo_2$algo
   
-  quality <- performace_plot(list(virtual_algo_1, 
+  quality <- performance_plot(list(virtual_algo_1, 
                                   virtual_algo_2), 
                              objective = objective, 
                              effectivenes_test = T,
